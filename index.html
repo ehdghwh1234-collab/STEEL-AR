@@ -65,7 +65,7 @@ h1{font-size:26px;margin:4px 0}
     <li>미리보기를 실물이 놓인 모습과 같게 <b>90° 굴리기</b>로 맞춥니다.</li>
     <li>AR을 켜면 모델이 화면 앞에 떠 있습니다. <b>폰을 들고 걸어서</b> 윤곽이 실물과 겹치게 하세요. 손가락으로는 <b>좌우 끌기 = 돌리기, 위아래 끌기 = 높이, 두 손가락 벌리기 = 거리</b>.</li>
     <li>겹치면 <b>여기 고정</b>. 그 뒤엔 모델이 공간에 붙어 있습니다.</li>
-    <li>고정하면 <b>잠금</b> 상태라 터치해도 움직이지 않습니다. 미세 조정은 <b>✋ 조정</b>을 켠 동안만: <b>한 손가락 끌기 = 이동, 두 손가락 돌리기 = 회전, 두 손가락 위아래 = 높이</b>.</li>
+    <li>고정 뒤 미세 조정: <b>한 손가락 끌기 = 이동, 두 손가락 돌리기 = 회전, 두 손가락 위아래 = 높이</b>. <b>정밀</b>을 켜면 5배 천천히 움직입니다.</li>
     <li><b>🧲 자석</b>: 고정할 때 자동으로 한 번, 버튼으로 다시. 폰이 실물 표면 모양을 읽어 모델을 최대 60cm·12°까지 끌어당깁니다. 1~4m 거리에서 부재를 천천히 훑어 비추세요.</li>
     <li>부속이 반대 끝에 보이면 <b>끝 바꾸기</b>.</li>
   </ol>
@@ -83,7 +83,7 @@ h1{font-size:26px;margin:4px 0}
     <button id="bFlip"><b>⇄</b>끝</button>
     <button id="bRoll"><b>↻</b>굴리기</button>
     <button id="bGhost"><b>◐</b>투명</button>
-    <button id="bFine" class="lk"><b>✋</b>조정</button>
+    <button id="bFine" class="lk"><b>✥</b>정밀</button>
     <button id="bHelp"><b>?</b>도움</button>
     <button id="bExit"><b>✕</b>종료</button>
   </div>
@@ -230,7 +230,7 @@ let camReady=false;
 let pillTimer=0;
 function pill(t,keep){const s=$('#pillT');s.textContent=t;s.classList.remove('fade');clearTimeout(pillTimer);if(!keep)pillTimer=setTimeout(()=>s.classList.add('fade'),3500)}
 const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물 모서리와 겹치게 하세요.<br>• 좌우로 끌기: 모델 돌리기<br>• 위아래로 끌기: 높이<br>• 두 손가락 벌리기/오므리기: 거리<br>겹치면 <b>여기 고정</b>.';
-const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 끌기: 이동<br>• 두 손가락 돌리기: 회전<br>• 두 손가락 함께 위아래: 높이<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>🧲 자석</b>: 폰 깊이 인식으로 실물 표면에 끌어당겨 맞춤(부재를 훑어 비추며 2초)<br>• <b>다시</b>: 맞추기 단계로';
+const HELP_L='<b>고정됨</b> — 모델이 공간에 붙어 있습니다. 걸어 다니며 확인하세요.<br>• 한 손가락 끌기: 이동(바닥 방향)<br>• 두 손가락 돌리기: 회전<br>• 두 손가락 함께 위아래: 높이<br>• <b>정밀</b>: 5배 천천히<br>• <b>🧲 자석</b>: 폰 깊이 인식으로 실물 표면에 끌어당겨 맞춤(부재를 훑어 비추며 2초)<br>• <b>다시</b>: 맞추기 단계로';
 const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G};
 
 $('#go').onclick=async()=>{
@@ -342,16 +342,16 @@ function icp(D){
 }
 
 /* 고정: 지금 보이는 자리에 그대로 둔다 (수평 유지) */
-$('#lock').onclick=()=>{if(!model)return;locked=true;fine=false;$('#bFine').classList.remove('on');$('#ov').classList.add('locked');setHelp();pill('고정됨(잠금) · 터치해도 움직이지 않습니다');setTimeout(snapMagnet,300)};
+$('#lock').onclick=()=>{if(!model)return;locked=true;$('#ov').classList.add('locked');setHelp();pill('고정됨 · 걸어 다니며 확인하세요');setTimeout(snapMagnet,300)};
 $('#bMag').onclick=()=>{if(!locked)$('#lock').onclick();else snapMagnet()};
-$('#bRe').onclick=()=>{locked=false;fine=false;$('#bFine').classList.remove('on');$('#ov').classList.remove('locked');
+$('#bRe').onclick=()=>{locked=false;$('#ov').classList.remove('locked');
   // 현재 자리에서 이어서 맞추도록 가이드 값을 되돌려 계산
   if(camReady&&model){const d=model.position.clone().sub(camPos);G.dist=Math.max(0.8,d.x*camFwd.x+d.z*camFwd.z);G.h=model.position.y-camPos.y;G.yaw=model.rotation.y-Math.atan2(-camRight.z,camRight.x)}
   setHelp();pill('맞추기 단계',true)};
 $('#bFlip').onclick=()=>{if(!model)return;if(locked)model.rotation.y+=Math.PI;else G.yaw+=Math.PI;pill('끝 바꿈')};
 $('#bRoll').onclick=()=>{const before=halfH();doRoll();if(locked&&model)model.position.y+=halfH()-before};
 $('#bGhost').onclick=()=>{ghostI=(ghostI+1)%GHOST.length;for(const m of mainMats){m.opacity=GHOST[ghostI];m.visible=GHOST[ghostI]>0}pill(['본체 반투명','본체 진하게','윤곽선만'][ghostI])};
-$('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);pill(fine?'조정 켬 · 손가락으로 천천히 미세 이동 (끝나면 다시 눌러 잠금)':'잠금 · 터치해도 움직이지 않습니다',fine)};
+$('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);pill(fine?'정밀 조정 켬 (5배 천천히)':'정밀 조정 끔')};
 $('#bHelp').onclick=()=>$('#help').classList.toggle('show');
 
 /* ---------- 터치 제스처 ---------- */
@@ -365,12 +365,11 @@ touch.addEventListener('pointerup',end);touch.addEventListener('pointercancel',e
 touch.addEventListener('pointermove',e=>{
   if(!pts.has(e.pointerId)||!model)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const g=snap();if(!g0||g.n!==g0.n){g0=g;return}
-  const dx=g.x-g0.x,dy=g.y-g0.y,H=innerHeight,k=locked?0.3:1;
+  const dx=g.x-g0.x,dy=g.y-g0.y,H=innerHeight,k=fine?0.2:1;
   if(!locked){
     if(g.n===1){G.yaw+=dx/innerWidth*Math.PI*k;G.h-=dy/H*2*k}
     else{G.dist=Math.max(0.5,Math.min(30,G.dist*Math.pow(g0.d/g.d,k)))}
   }else{
-    if(!fine){g0=g;return}
     const d=Math.max(0.5,model.position.distanceTo(camPos));
     if(g.n===1){const s=d*1.1/H*k;model.position.addScaledVector(camRight,dx*s).addScaledVector(camFwd,-dy*s)}
     else{let da=g.ang-g0.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
