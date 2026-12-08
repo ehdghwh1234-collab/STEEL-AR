@@ -41,12 +41,17 @@ h1{font-size:26px;margin:4px 0}
 #ov:not(.locked) .lk{display:none}
 #help{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 46px);background:#000c;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;display:none}
 #help.show{display:block}
+#cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;display:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#ffd166;box-shadow:0 0 2px #000}
+#cross:before{left:16px;top:0;width:2px;height:34px}#cross:after{top:16px;left:0;height:2px;width:34px}
+#ov.aim #cross{display:block}
+#help button{margin:8px 6px 0 0;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#111;font-weight:700}
 #help b{color:#ffd166}
 </style>
 </head>
 <body>
 <section id="start">
-  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v7 · 12-08 14:25</span></h1>
+  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v8 · 12-08 15:10</span></h1>
   <p class="note">부재 마크를 고르거나 검사 앱에서 받은 3D 파일(ZIP·GLB)을 연 뒤 AR을 시작하세요. 모델 윤곽을 실물에 겹쳐 맞추고 고정하면, 그 자리에 남아 있어서 부재 주위를 돌며 볼 수 있습니다.</p>
   <div class="row">
     <input id="q" list="marks" placeholder="마크 입력 (예: MC1-8)" autocomplete="off">
@@ -63,11 +68,11 @@ h1{font-size:26px;margin:4px 0}
   <div class="legend"><span><i style="background:#5ee7ff"></i>본체 윤곽</span><span><i style="background:#ff2bd6"></i>볼트 구멍</span><span><i style="background:#e8590c"></i>부속(번호별 색)</span></div>
   <ol class="steps note">
     <li>미리보기를 실물이 놓인 모습과 같게 <b>90° 굴리기</b>로 맞춥니다.</li>
-    <li>AR을 켜면 모델이 화면 앞에 떠 있습니다. <b>폰을 들고 걸어서</b> 윤곽이 실물과 겹치게 하세요. 손가락으로는 <b>한 손가락 = 회전, 두 손가락 끌기 = 상하좌우 이동, 두 손가락 벌리기 = 앞뒤</b>.</li>
-    <li>겹치면 <b>여기 고정</b>. 그 뒤엔 모델이 공간에 붙어 있습니다.</li>
-    <li>고정하면 <b>잠금</b> 상태라 터치해도 움직이지 않습니다. 미세 조정은 <b>✋ 조정</b>을 켠 동안만: <b>한 손가락 = 회전, 두 손가락 끌기 = 상하좌우 이동, 벌리기 = 앞뒤</b>.</li>
-    <li><b>🧲 자석</b>: 고정할 때 자동으로 한 번, 버튼으로 다시. 폰이 실물 표면 모양을 읽어 모델을 최대 60cm·12°까지 끌어당깁니다. 1~4m 거리에서 부재를 천천히 훑어 비추세요.</li>
-    <li>부속이 반대 끝에 보이면 <b>끝 바꾸기</b>.</li>
+    <li>AR을 켜고 먼저 <b>한쪽 끝단</b>(엔드 플레이트 구멍)을 맞춥니다. <b>두 손가락 끌기 = 상하좌우 이동, 벌리기 = 앞뒤</b>.</li>
+    <li>화면 가운데 <b>노란 +</b>를 맞춘 끝단에 두고 <b>한 손가락 좌우</b>로 돌리면, 그 점을 축으로 돌아서 반대쪽 끝을 맞추기 쉽습니다.</li>
+    <li><b>여기 고정</b> → 잠금(터치해도 안 움직임). 필요하면 <b>🧲 자석</b>: 노란 + 지점은 그대로 두고 옆·높이·각도만 살짝 보정합니다.</li>
+    <li><b>부속을 톡 누르면</b> 있음(초록) → 없음(빨강) → 미확인. <b>✓ 체크</b>에서 결과를 보고 카톡 등으로 보냅니다. 체크는 폰에 저장됩니다.</li>
+    <li><b>투명</b>: 부속 반투명 → 윤곽선만 → 진하게. 위쪽 안내 글자를 누르면 사용법이 나옵니다.</li>
   </ol>
   <p class="note" id="support"></p>
 </section>
@@ -76,6 +81,7 @@ h1{font-size:26px;margin:4px 0}
   <div id="touch"></div>
   <div id="pill"><span id="pillT"></span></div>
   <div id="help"></div>
+  <div id="cross"></div>
   <button id="lock">여기 고정</button>
   <div id="bar">
     <button id="bRe" class="lk"><b>⟲</b>다시</button>
@@ -84,7 +90,7 @@ h1{font-size:26px;margin:4px 0}
     <button id="bRoll"><b>↻</b>굴리기</button>
     <button id="bGhost"><b>◐</b>투명</button>
     <button id="bFine" class="lk"><b>✋</b>조정</button>
-    <button id="bHelp"><b>?</b>도움</button>
+    <button id="bChk"><b>✓</b>체크</button>
     <button id="bExit"><b>✕</b>종료</button>
   </div>
 </div>
@@ -157,34 +163,61 @@ async function loadMark(m){
 $('#bLoad').onclick=()=>loadMark($('#q').value);
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')loadMark($('#q').value)});
 
+/* 표시 모드: [본체 불투명도, 부속 불투명도] */
+const MODES=[[0.12,0.35,'부속 반투명'],[0,0,'윤곽선만'],[0.35,1,'진하게']];
+let PIECES=[];
+const ST_COL={ok:0x2ecc71,ng:0xff3b30};
+function splitBodies(geo){
+  const P=geo.attributes.position, I=geo.index; const n=I?I.count:P.count;
+  const id=new Map(), vid=new Int32Array(P.count);
+  for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e3)+','+Math.round(P.getY(i)*2e3)+','+Math.round(P.getZ(i)*2e3);let v=id.get(k);if(v===undefined){v=id.size;id.set(k,v)}vid[i]=v}
+  const par=new Int32Array(id.size).map((_,i)=>i);const f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  const ix=t=>I?I.getX(t):t;
+  for(let t=0;t<n;t+=3){const a=f(vid[ix(t)]),b=f(vid[ix(t+1)]),c=f(vid[ix(t+2)]);par[b]=a;par[f(c)]=a}
+  const groups=new Map();
+  for(let t=0;t<n;t+=3){const r=f(vid[ix(t)]);let g=groups.get(r);if(!g)groups.set(r,g=[]);g.push(ix(t),ix(t+1),ix(t+2))}
+  return [...groups.values()].map(list=>{const arr=new Float32Array(list.length*3);list.forEach((v,j)=>{arr[3*j]=P.getX(v);arr[3*j+1]=P.getY(v);arr[3*j+2]=P.getZ(v)});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(arr,3));return g});
+}
+function applyMode(){const [mo,ao]=MODES[ghostI];
+  for(const m of mainMats){m.opacity=mo;m.visible=mo>0}
+  for(const p of PIECES){const st=p.st;p.mat.opacity=st?Math.max(ao,0.55):ao;p.mat.visible=p.mat.opacity>0;
+    p.mat.color.setHex(st?ST_COL[st]:p.base);p.edge.color.setHex(st?ST_COL[st]:p.base)}}
 function setModel(root,name){
   if(model){model.parent&&model.parent.remove(model)}
-  markName=name;mainMats=[];edgeMats=[];
+  markName=name;mainMats=[];edgeMats=[];PIECES=[];
   const edgeM=new THREE.LineBasicMaterial({color:EDGE,transparent:true,opacity:.95});edgeMats.push(edgeM);
-  const edgeA=new THREE.LineBasicMaterial({color:0x111111,transparent:true,opacity:.6});
   const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  const cnt={};
   for(const o of meshes){
     const nm=(o.material&&o.material.name)||o.name||'';const c0=o.material&&o.material.color;
     const isMain=/^main/.test(nm), isHole=/^holes/.test(nm);
-    let mat;
-    if(isMain){mat=new THREE.MeshBasicMaterial({color:0xd9dde3,transparent:true,opacity:GHOST[ghostI],depthWrite:false,side:THREE.DoubleSide});mainMats.push(mat)}
-    else if(isHole){mat=new THREE.MeshBasicMaterial({color:HOLE,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});o.renderOrder=3}
-    else mat=new THREE.MeshBasicMaterial({color:c0?new THREE.Color().setRGB(c0.r,c0.g,c0.b,THREE.SRGBColorSpace):0xcccccc,side:THREE.DoubleSide});
-    o.material=mat;
-    if(!isHole){const e=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,28),isMain?edgeM:edgeA);e.renderOrder=isMain?4:2;o.add(e)}
+    if(isMain){const mat=new THREE.MeshBasicMaterial({color:0xd9dde3,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});mainMats.push(mat);o.material=mat;
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,28),edgeM);e.renderOrder=4;o.add(e);o.userData.kind='main';continue}
+    if(isHole){o.material=new THREE.MeshBasicMaterial({color:HOLE,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});o.renderOrder=3;o.userData.kind='hole';continue}
+    const base=c0?new THREE.Color().setRGB(c0.r,c0.g,c0.b,THREE.SRGBColorSpace).getHex():0xcccccc;
+    const parent=o.parent;const geos=splitBodies(o.geometry);
+    geos.forEach((g,i)=>{const mat=new THREE.MeshBasicMaterial({color:base,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
+      const m=new THREE.Mesh(g,mat);m.position.copy(o.position);m.quaternion.copy(o.quaternion);m.scale.copy(o.scale);
+      const edge=new THREE.LineBasicMaterial({color:base});const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,28),edge);e.renderOrder=2;m.add(e);
+      const p={key:nm+'#'+(i+1),no:nm.replace(/^n/,''),i:i+1,n:geos.length,mesh:m,mat,edge,base,st:null};m.userData.piece=p;PIECES.push(p);parent.add(m)});
+    parent.remove(o);
   }
-  inner=root;buildSamples(meshes);rollG=new THREE.Group();rollG.add(inner);model=new THREE.Group();model.add(rollG);
+  // 저장된 체크 복원
+  try{const sv=JSON.parse(localStorage.getItem('chk:'+name)||'{}');for(const p of PIECES)p.st=sv[p.key]||null}catch(e){}
+  inner=root;buildSamples(root);rollG=new THREE.Group();rollG.add(inner);model=new THREE.Group();model.add(rollG);
   const b=new THREE.Box3().setFromObject(inner);const c=b.getCenter(new THREE.Vector3());b.getSize(size);
-  inner.position.sub(c);roll=0;rollG.rotation.set(0,0,0);
+  inner.position.sub(c);roll=0;rollG.rotation.set(0,0,0);applyMode();
   ps.add(model);oc.target.set(0,0,0);pc.position.set(-size.x*.75,size.x*.5,size.x*1.0);
-  msg(`${name} · 길이 ${(size.x*1000).toFixed(0)}mm`);
+  msg(`${name} · 길이 ${(size.x*1000).toFixed(0)}mm · 부속 ${PIECES.length}개`);
   $('#go').disabled=!xrOK;
 }
 /* 자석 맞춤용: 모델 표면 점(구멍 제외), inner 좌표 */
 let SAMP=null;
-function buildSamples(meshes){
+function buildSamples(root){
+  const meshes=[];root.traverse(o=>{if(o.isMesh&&o.userData.kind!=='hole')meshes.push(o)});
   const tris=[];let tot=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
-  for(const o of meshes){if(/^holes/.test(o.material.name||'')||o.material.color&&o.material.color.getHex()===HOLE)continue;
+  for(const o of meshes){
     o.updateWorldMatrix(true,false);const m=o.matrixWorld;const P=o.geometry.attributes.position;const I=o.geometry.index;
     const n=I?I.count/3:P.count/3;
     for(let t=0;t<n;t++){const i0=I?I.getX(3*t):3*t,i1=I?I.getX(3*t+1):3*t+1,i2=I?I.getX(3*t+2):3*t+2;
@@ -225,14 +258,14 @@ const as=new THREE.Scene();const ac=new THREE.PerspectiveCamera();
 let session=null, locked=false, fine=false;
 /* 가이드(고정 전): 카메라 기준 거리·높이·회전. 고정 후: 월드 위치·회전 */
 const G={dist:4,h:-0.6,yaw:0,side:0};
-const camPos=new THREE.Vector3(), camRight=new THREE.Vector3(), camFwd=new THREE.Vector3();
+const camPos=new THREE.Vector3(), camRight=new THREE.Vector3(), camFwd=new THREE.Vector3(), camDir=new THREE.Vector3();
 let camReady=false;
 
 let pillTimer=0;
 function pill(t,keep){const s=$('#pillT');s.textContent=t;s.classList.remove('fade');clearTimeout(pillTimer);if(!keep)pillTimer=setTimeout(()=>s.classList.add('fade'),3500)}
-const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물 모서리와 겹치게 하세요.<br>• 한 손가락 좌우: 회전<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤(거리)<br>겹치면 <b>여기 고정</b>.';
-const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 좌우: 회전<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>🧲 자석</b>: 폰 깊이 인식으로 실물 표면에 끌어당겨 맞춤(부재를 훑어 비추며 2초)<br>• <b>다시</b>: 맞추기 단계로';
-const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G};
+const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물 모서리와 겹치게 하세요.<br>• 한 손가락 좌우: 회전 — <b>화면 가운데 노란 +</b>가 가리키는 모델 지점을 축으로 돕니다(먼저 한쪽 끝을 맞추고 + 를 그 끝에 둔 채 돌리세요)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤(거리)<br>겹치면 <b>여기 고정</b>.';
+const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br><b>부속 체크</b>: 부속을 톡 누르면 있음(초록) → 없음(빨강) → 미확인 순서로 바뀝니다. 결과는 <b>✓ 체크</b>.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 좌우: 회전(노란 + 지점 기준)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>🧲 자석</b>: 노란 + 를 맞춘 지점(예: 끝단)에 두고 누르면, 그 점은 고정한 채 옆·높이·각도만 살짝 보정<br>• <b>다시</b>: 맞추기 단계로';
+const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G;$('#ov').classList.toggle('aim',!locked||fine)};
 
 $('#go').onclick=async()=>{
   const ov=$('#ov');
@@ -251,7 +284,7 @@ $('#go').onclick=async()=>{
   ps.remove(model);as.add(model);
   locked=false;ov.classList.remove('locked');camReady=false;
   G.dist=Math.max(1.5,Math.min(12,size.x*0.75));G.h=-0.6;G.yaw=0;G.side=0;
-  setHelp();pill(markName+' · 윤곽을 실물에 겹치세요 · v7 · 12-08 14:25',true);
+  setHelp();pill(markName+' · 윤곽을 실물에 겹치세요 · v8 · 12-08 15:10',true);
   session.addEventListener('end',endAR);
 };
 function endAR(){
@@ -266,7 +299,7 @@ rr.setAnimationLoop((t,frame)=>{
   if(!session)return;
   const cam=rr.xr.getCamera();
   cam.matrixWorld.decompose(camPos,tmpQ,new THREE.Vector3());
-  camFwd.set(0,0,-1).applyQuaternion(tmpQ);camFwd.y=0;
+  camDir.set(0,0,-1).applyQuaternion(tmpQ);camFwd.copy(camDir);camFwd.y=0;
   if(camFwd.lengthSq()<1e-4)camFwd.set(0,0,-1);camFwd.normalize();
   camRight.set(-camFwd.z,0,camFwd.x);camReady=true;
   if(model&&!locked){
@@ -308,52 +341,91 @@ function snapMagnet(){
     const r=icp(c.pts);pill(r+` (깊이점 ${c.pts.length/3|0}개)`,true);setTimeout(()=>pill(r),8000)},2500);
 }
 function icp(D){
-  model.updateMatrixWorld(true);
+  const pv=getPivot();pvMark.position.copy(pv);pvMark.visible=true;setTimeout(()=>pvMark.visible=false,2500);
   const p0=model.position.clone(),r0=model.rotation.y;
   const nS=SAMP.length/3,W=new Float32Array(SAMP.length);
   const M=new THREE.Matrix4(),v=new THREE.Vector3();let used=0,err=0;
-  const thr=[0.35,0.25,0.18,0.12,0.09,0.07,0.06,0.05,0.05,0.05,0.05,0.05,0.04,0.04,0.04,0.04,0.04,0.04,0.04,0.04];
+  const thr=[0.2,0.14,0.1,0.08,0.06,0.05,0.05,0.05,0.04,0.04,0.04,0.04];
   for(const th of thr){
     model.updateMatrixWorld(true);M.multiplyMatrices(model.matrixWorld,rollG.matrix).multiply(inner.matrix);
     const cell=0.1,H=new Map();
     for(let i=0;i<nS;i++){v.set(SAMP[3*i],SAMP[3*i+1],SAMP[3*i+2]).applyMatrix4(M);W[3*i]=v.x;W[3*i+1]=v.y;W[3*i+2]=v.z;
       const key=Math.floor(v.x/cell)+','+Math.floor(v.y/cell)+','+Math.floor(v.z/cell);let a=H.get(key);if(!a)H.set(key,a=[]);a.push(i)}
-    const R=Math.ceil(th/cell);const pr=[];
+    const R=Math.ceil(th/cell);
+    const ry=model.rotation.y,nx=Math.sin(ry),nz=Math.cos(ry); // 부재 길이축에 수직(수평) 방향
+    const A=[0,0,0,0,0,0,0,0,0],bv=[0,0,0];used=0;err=0;
+    const addRow=(j0,j1,j2,r)=>{const J=[j0,j1,j2];for(let p=0;p<3;p++){bv[p]+=J[p]*r;for(let q=0;q<3;q++)A[3*p+q]+=J[p]*J[q]}};
     for(let j=0;j<D.length;j+=3){const x=D[j],y=D[j+1],z=D[j+2];const cx=Math.floor(x/cell),cy=Math.floor(y/cell),cz=Math.floor(z/cell);
       let best=th*th,bi=-1;
       for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)for(let c=-R;c<=R;c++){const L=H.get((cx+a)+','+(cy+b)+','+(cz+c));if(!L)continue;
         for(const i of L){const dx=W[3*i]-x,dy=W[3*i+1]-y,dz=W[3*i+2]-z,q=dx*dx+dy*dy+dz*dz;if(q<best){best=q;bi=i}}}
-      if(bi>=0)pr.push(x,y,z,W[3*bi],W[3*bi+1],W[3*bi+2])}
-    used=pr.length/6;if(used<120)break;
-    let cdx=0,cdz=0,cwx=0,cwz=0,dyS=0;
-    for(let k=0;k<pr.length;k+=6){cdx+=pr[k];cdz+=pr[k+2];cwx+=pr[k+3];cwz+=pr[k+5];dyS+=pr[k+1]-pr[k+4]}
-    cdx/=used;cdz/=used;cwx/=used;cwz/=used;
-    let sc=0,ss=0;err=0;
-    for(let k=0;k<pr.length;k+=6){const dx=pr[k]-cdx,dz=pr[k+2]-cdz,wx=pr[k+3]-cwx,wz=pr[k+5]-cwz;sc+=dx*wx+dz*wz;ss+=dx*wz-dz*wx;
-      err+=Math.hypot(pr[k]-pr[k+3],pr[k+1]-pr[k+4],pr[k+2]-pr[k+5])}
-    err/=used;
-    const th2=Math.atan2(ss,sc),cs=Math.cos(th2),sn=Math.sin(th2);
-    const px=model.position.x-cwx,pz=model.position.z-cwz;
-    model.position.x=cdx+px*cs+pz*sn;model.position.z=cdz-px*sn+pz*cs;model.rotation.y+=th2;model.position.y+=dyS/used;
+      if(bi<0)continue;used++;err+=Math.sqrt(best);
+      const wx=W[3*bi],wy=W[3*bi+1],wz=W[3*bi+2],relx=wx-pv.x,relz=wz-pv.z;
+      addRow(nx,0,relz,x-wx);addRow(0,1,0,y-wy);addRow(nz,0,-relx,z-wz);
+    }
+    if(used<120)break;err/=used;
+    for(let p=0;p<3;p++)A[4*p]+=1e-3; // 안정화
+    const det=(m)=>m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
+    const dA=det(A);if(Math.abs(dA)<1e-12)break;
+    const sol=[0,1,2].map(c=>{const m=A.slice();for(let r=0;r<3;r++)m[3*r+c]=bv[r];return det(m)/dA});
+    const [tn,ty,th2]=sol;
+    rotAbout(pv,Math.max(-0.05,Math.min(0.05,th2)));
+    model.position.x+=nx*tn;model.position.z+=nz*tn;model.position.y+=ty;
   }
   const mv=model.position.distanceTo(p0),rot=Math.abs(model.rotation.y-r0)*180/Math.PI;
-  if(used<120||mv>0.6||rot>12){model.position.copy(p0);model.rotation.y=r0;
-    return used<120?'자석: 모델 가까이에 실물 표면이 부족합니다. 윤곽을 더 가깝게 맞춘 뒤 다시':'자석: 차이가 너무 커서 적용 안 함. 윤곽을 먼저 비슷하게 맞추세요'}
-  return `자석 맞춤 완료 · 이동 ${(mv*100).toFixed(1)}cm, 회전 ${rot.toFixed(1)}° · 표면 차이 평균 ${(err*100).toFixed(1)}cm`;
+  if(used<120||mv>0.3||rot>6){model.position.copy(p0);model.rotation.y=r0;
+    return used<120?'자석: 모델 근처 실물 표면이 부족합니다. 1~3m 거리에서 부재를 훑으며 다시':'자석: 차이가 커서 적용 안 함. 손으로 먼저 비슷하게 맞추세요'}
+  return `자석 보정 · 이동 ${(mv*100).toFixed(1)}cm, 회전 ${rot.toFixed(1)}° · 표면 차이 ${(err*100).toFixed(1)}cm (노란 점 고정)`;
 }
 
+/* ---------- 부속 있음/없음 체크 ---------- */
+function saveChecks(){const o={};for(const p of PIECES)if(p.st)o[p.key]=p.st;try{localStorage.setItem('chk:'+markName,JSON.stringify(o))}catch(e){}}
+function tally(){let ok=0,ng=0;for(const p of PIECES){if(p.st==='ok')ok++;else if(p.st==='ng')ng++}return{ok,ng,tot:PIECES.length}}
+function tapAt(x,y){
+  const cam=rr.xr.getCamera();const c0=(cam.cameras&&cam.cameras[0])||cam;
+  rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),c0);
+  model.updateMatrixWorld(true);
+  const hit=rc.intersectObjects(PIECES.map(p=>p.mesh),false)[0];
+  if(!hit){pill('부속이 아닌 곳을 눌렀습니다');return}
+  const p=hit.object.userData.piece;p.st=p.st===null?'ok':p.st==='ok'?'ng':null;applyMode();saveChecks();
+  const t=tally();pill(`부속 ${p.no}번${p.n>1?` (${p.i}/${p.n})`:''}: ${p.st==='ok'?'있음 ✓':p.st==='ng'?'없음 ✗':'미확인'} · 있음 ${t.ok} / 없음 ${t.ng} / 전체 ${t.tot}`)}
+function resultText(){const t=tally();const ng=PIECES.filter(p=>p.st==='ng').map(p=>p.no+'번'+(p.n>1?`(${p.i}/${p.n})`:''));
+  const un=t.tot-t.ok-t.ng;return `[AR 부속 체크] ${markName} · ${new Date().toLocaleString('ko-KR')}\n있음 ${t.ok} / 없음 ${t.ng} / 미확인 ${un} / 전체 ${t.tot}`+(ng.length?`\n없음: ${ng.join(', ')}`:'')}
+function showChecks(){const h=$('#help');
+  h.innerHTML=resultText().replace(/\n/g,'<br>')+'<br><button id="cShare">결과 보내기</button><button id="cReset">체크 초기화</button><button id="cHelp">사용법</button>';
+  h.classList.add('show');
+  $('#cShare').onclick=async ev=>{ev.stopPropagation();const tx=resultText();try{if(navigator.share)await navigator.share({text:tx});else{await navigator.clipboard.writeText(tx);pill('결과를 복사했습니다')}}catch(e){}};
+  $('#cReset').onclick=ev=>{ev.stopPropagation();for(const p of PIECES)p.st=null;applyMode();saveChecks();showChecks()};
+  $('#cHelp').onclick=ev=>{ev.stopPropagation();setHelp();h.classList.add('show')};
+}
+function syncG(){const d=model.position.clone().sub(camPos);G.dist=Math.max(0.5,d.x*camFwd.x+d.z*camFwd.z);G.h=model.position.y-camPos.y;G.side=d.x*camRight.x+d.z*camRight.z;G.yaw=model.rotation.y-Math.atan2(-camRight.z,camRight.x)}
+/* 회전 기준점: 화면 가운데(노란 +)가 가리키는 모델 지점, 없으면 카메라에 가까운 끝 */
+const rc=new THREE.Raycaster();
+function getPivot(){
+  model.updateMatrixWorld(true);rc.set(camPos,camDir);
+  const hits=rc.intersectObject(model,true).filter(h=>h.object.isMesh);
+  if(hits.length)return hits[0].point.clone();
+  const ax=new THREE.Vector3(Math.cos(model.rotation.y),0,-Math.sin(model.rotation.y));
+  const e1=model.position.clone().addScaledVector(ax,size.x/2),e2=model.position.clone().addScaledVector(ax,-size.x/2);
+  return e1.distanceTo(camPos)<e2.distanceTo(camPos)?e1:e2;
+}
+function rotAbout(pv,a){const c=Math.cos(a),s2=Math.sin(a);const x=model.position.x-pv.x,z=model.position.z-pv.z;
+  model.position.x=pv.x+x*c+z*s2;model.position.z=pv.z-x*s2+z*c;model.rotation.y+=a}
+const pvMark=new THREE.Mesh(new THREE.SphereGeometry(0.03,12,8),new THREE.MeshBasicMaterial({color:0xffd166,depthTest:false}));pvMark.renderOrder=9;pvMark.visible=false;as.add(pvMark);
+let pivot=null;
 /* 고정: 지금 보이는 자리에 그대로 둔다 (수평 유지) */
-$('#lock').onclick=()=>{if(!model)return;locked=true;fine=false;$('#bFine').classList.remove('on');$('#ov').classList.add('locked');setHelp();pill('고정됨(잠금) · 터치해도 움직이지 않습니다');setTimeout(snapMagnet,300)};
+$('#lock').onclick=()=>{if(!model)return;locked=true;fine=false;$('#bFine').classList.remove('on');$('#ov').classList.add('locked');setHelp();pill('고정됨(잠금) · 부속을 눌러 있음/없음 체크')};
 $('#bMag').onclick=()=>{if(!locked)$('#lock').onclick();else snapMagnet()};
 $('#bRe').onclick=()=>{locked=false;fine=false;$('#bFine').classList.remove('on');$('#ov').classList.remove('locked');
   // 현재 자리에서 이어서 맞추도록 가이드 값을 되돌려 계산
-  if(camReady&&model){const d=model.position.clone().sub(camPos);G.dist=Math.max(0.8,d.x*camFwd.x+d.z*camFwd.z);G.h=model.position.y-camPos.y;G.side=d.x*camRight.x+d.z*camRight.z;G.yaw=model.rotation.y-Math.atan2(-camRight.z,camRight.x)}
+  if(camReady&&model)syncG();
   setHelp();pill('맞추기 단계',true)};
 $('#bFlip').onclick=()=>{if(!model)return;if(locked)model.rotation.y+=Math.PI;else G.yaw+=Math.PI;pill('끝 바꿈')};
 $('#bRoll').onclick=()=>{const before=halfH();doRoll();if(locked&&model)model.position.y+=halfH()-before};
-$('#bGhost').onclick=()=>{ghostI=(ghostI+1)%GHOST.length;for(const m of mainMats){m.opacity=GHOST[ghostI];m.visible=GHOST[ghostI]>0}pill(['본체 반투명','본체 진하게','윤곽선만'][ghostI])};
-$('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);pill(fine?'조정 켬 · 손가락으로 천천히 미세 이동 (끝나면 다시 눌러 잠금)':'잠금 · 터치해도 움직이지 않습니다',fine)};
-$('#bHelp').onclick=()=>$('#help').classList.toggle('show');
+$('#bGhost').onclick=()=>{ghostI=(ghostI+1)%MODES.length;applyMode();pill(MODES[ghostI][2])};
+$('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);$('#ov').classList.toggle('aim',!locked||fine);pill(fine?'조정 켬 · 손가락으로 천천히 미세 이동 (끝나면 다시 눌러 잠금)':'잠금 · 터치해도 움직이지 않습니다',fine)};
+$('#bChk').onclick=showChecks;
+$('#pill').style.pointerEvents='auto';$('#pill').onclick=()=>{setHelp();$('#help').classList.toggle('show')};
 
 /* ---------- 터치 제스처 ---------- */
 const pts=new Map();let g0=null;
@@ -361,17 +433,25 @@ const touch=$('#touch');
 function snap(){const a=[...pts.values()];if(a.length===1)return{n:1,x:a[0].x,y:a[0].y};
   const[p,q]=a;return{n:2,x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(q.x-p.x,q.y-p.y),ang:Math.atan2(q.y-p.y,q.x-p.x)}}
 function readT(e){pts.clear();for(const t of e.touches)pts.set(t.identifier,{x:t.clientX,y:t.clientY})}
-touch.addEventListener('touchstart',e=>{e.preventDefault();readT(e);g0=snap();$('#help').classList.remove('show')},{passive:false});
-const end=e=>{e.preventDefault();readT(e);g0=pts.size?snap():null};
+let tap=null;
+touch.addEventListener('touchstart',e=>{e.preventDefault();readT(e);g0=snap();$('#help').classList.remove('show');
+  tap=(pts.size===1)?{x:g0.x,y:g0.y,t:performance.now(),moved:0}:null;
+  pivot=null;pvMark.visible=false},{passive:false});
+const end=e=>{e.preventDefault();
+  if(tap&&e.touches.length===0&&tap.moved<14&&performance.now()-tap.t<400&&locked)tapAt(tap.x,tap.y);
+  readT(e);g0=pts.size?snap():null;tap=null;pivot=null;pvMark.visible=false};
 touch.addEventListener('touchend',end,{passive:false});touch.addEventListener('touchcancel',end,{passive:false});
 touch.addEventListener('touchmove',e=>{
   e.preventDefault();if(!model)return;readT(e);if(!pts.size)return;
-  const g=snap();if(!g0||g.n!==g0.n){g0=g;return}
+  const g=snap();if(tap)tap.moved=Math.max(tap.moved,Math.hypot(g.x-tap.x,g.y-tap.y));if(g.n!==1)tap=null;
+  if(!g0||g.n!==g0.n){g0=g;return}
   const dx=g.x-g0.x,dy=g.y-g0.y,H=innerHeight,k=locked?0.3:1;
   if(locked&&!fine){g0=g;return}
   if(g.n===1){ // 한 손가락: 회전
-    const da=dx/innerWidth*Math.PI*k;
-    if(locked)model.rotation.y-=da;else G.yaw-=da;
+    if(Math.abs(dx)<0.5){g0=g;return}
+    const da=-dx/innerWidth*Math.PI*0.5*k;
+    if(!pivot){pivot=getPivot();pvMark.position.copy(pivot);pvMark.visible=true}
+    rotAbout(pivot,da);if(!locked)syncG();
   }else{ // 두 손가락: 상하좌우 이동 + 벌리기/오므리기 = 앞뒤
     const d=locked?Math.max(0.5,model.position.distanceTo(camPos)):G.dist;const s=d*1.1/H*k;
     const pinch=Math.abs(g.d-g0.d)>1.5*Math.hypot(dx,dy);const fw=pinch?(g0.d/g.d-1)*d*k:0;
