@@ -55,8 +55,8 @@ h1{font-size:26px;margin:4px 0}
 </head>
 <body>
 <section id="start">
-  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v12 · 12-08 18:50</span></h1>
-  <p class="note">마크를 불러오고 <b>▶ 검사 시작</b> 하나만 누르세요. 시작 끝(①, 미리보기의 <b style="color:#ffd166">노란 공</b> 쪽)을 겨누면 폰이 실물을 읽어 3D 모델을 자동으로 붙이고, 부속이 있는지 계속 판정합니다.</p>
+  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v14 · 12-09 10:00</span></h1>
+  <p class="note">마크를 불러오고 <b>▶ 검사 시작</b>. 떠 있는 윤곽을 실물에 대략 겹치면 자동으로 붙고, 계속 보정하면서 부속이 있는지 판정합니다.</p>
   <div class="row">
     <input id="q" list="marks" placeholder="마크 입력 (예: MC1-8)" autocomplete="off">
     <datalist id="marks"></datalist>
@@ -71,11 +71,11 @@ h1{font-size:26px;margin:4px 0}
   <div class="legend"><span><i style="background:#5ee7ff"></i>본체 윤곽</span><span><i style="background:#ff2bd6"></i>볼트 구멍</span><span><i style="background:#e8590c"></i>부속(번호별 색)</span></div>
   <ol class="steps note">
     <li>마크를 불러오고 <b>▶ 검사 시작</b>.</li>
-    <li>부재에서 1~3m 떨어져 <b>시작 끝(①)</b> 근처 웨브를 화면 가운데 <b>노란 +</b> 로 겨누고 1~2초 멈춥니다. (시작 끝 = 검사 앱 도면의 ① 쪽)</li>
-    <li>폰이 실물 표면을 읽어 <b>자동으로 모델을 붙입니다</b>(굴림까지 자동). 붙으면 부속 판정이 자동으로 켜집니다.</li>
-    <li>부재를 따라 천천히 걸으며 비추면 계속 맞추면서 부속마다 <b>있음(초록)/없음(빨강)/애매(노랑)</b>를 표시합니다.</li>
-    <li>왼쪽 위 상태줄을 누르면 결과 보내기·화각 보정이 있습니다. 잘못 붙었으면 <b>⟲ 다시</b>, 앞뒤 끝이 반대면 <b>⇄ 끝</b>, 위아래가 반대면 <b>굴리기 두 번</b>.</li>
-    <li>깊이 인식이 없는 폰은 예전처럼 손으로 맞추고 <b>여기 고정</b>을 누릅니다. 아이폰은 웹 AR이 안 됩니다.</li>
+    <li>하늘색 <b>윤곽이 폰 앞에 떠 있습니다</b>. 거리는 가운데 + 가 가리키는 실물에 맞춰 자동 조절됩니다.</li>
+    <li>폰을 들고 걸어서 윤곽을 실물에 겹칩니다. 끝단은 윤곽 끝과 실물 끝(<b style="color:#ffd166">노란 공</b> = 시작 끝 ①)을 눈으로 대조하세요. 손가락: 한 손가락 = 회전, 두 손가락 = 상하좌우, 벌리기 = 앞뒤.</li>
+    <li>대략 겹치면(상태줄 <b>일치 50%</b>) <b>자동으로 착 붙고</b>, 이후 계속 자동 보정 + 부속 판정을 합니다. 바로 고정하려면 <b>여기 고정</b>.</li>
+    <li>부재를 따라 걸으며 비추면 부속마다 있음(초록)/없음(빨강)/애매(노랑 = 눈으로 확인). 상태줄을 누르면 결과 보내기.</li>
+    <li>잘못 붙었으면 <b>⟲ 다시</b>, 앞뒤가 반대면 <b>⇄ 끝</b>, 위아래가 반대면 <b>굴리기</b> 두 번.</li>
   </ol>
   <p class="note" id="support"></p>
 </section>
@@ -262,7 +262,7 @@ function diag(head,errs){
 const rr=new THREE.WebGLRenderer({antialias:true,alpha:true});rr.xr.enabled=true;rr.setPixelRatio(devicePixelRatio);
 rr.domElement.style.display='none';document.body.appendChild(rr.domElement);
 const as=new THREE.Scene();const ac=new THREE.PerspectiveCamera();
-let auto=false,autoTry=0,autoBusy=false,lastT=0,dtAvg=16,heavy=false,lockScore=null,magOn=true, chkOn=false, fovK=+(localStorage.getItem('fovK')||1), frameNo=0, anchorM=null, magErr=null;
+let snapFit=null,userDistT=0,auto=false,autoTry=0,autoBusy=false,lastT=0,dtAvg=16,heavy=false,lockScore=null,magOn=true, chkOn=false, fovK=+(localStorage.getItem('fovK')||1), frameNo=0, anchorM=null, magErr=null;
 const offM=new THREE.Matrix4();
 let session=null, locked=false, fine=false, anchor=null, needAnchor=false, anchorTok=0, editing=false, trackLost=false, scan=null;
 function reanchor(){if(anchor){try{anchor.delete()}catch(e){}}anchor=null;anchorM=null;anchorTok++;needAnchor=locked}
@@ -275,7 +275,7 @@ let camReady=false;
 
 let pillTimer=0;
 function pill(t,keep){const s=$('#pillT');s.textContent=t;s.classList.remove('fade');clearTimeout(pillTimer);pillTimer=setTimeout(()=>s.classList.add('fade'),keep?6000:2500)}
-const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물 모서리와 겹치게 하세요.<br>• 한 손가락 좌우: 회전 — <b>화면 가운데 노란 +</b>가 가리키는 모델 지점을 축으로 돕니다(먼저 한쪽 끝을 맞추고 + 를 그 끝에 둔 채 돌리세요)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤(거리)<br>겹치면 <b>여기 고정</b>.';
+const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물과 겹치게 하세요. 거리는 자동, 겹쳐지면 자동으로 붙습니다(일치 50%). 끝단은 윤곽과 실물 끝을 눈으로 대조하세요.<br>• 한 손가락 좌우: 회전 — <b>화면 가운데 노란 +</b>가 가리키는 모델 지점을 축으로 돕니다(먼저 한쪽 끝을 맞추고 + 를 그 끝에 둔 채 돌리세요)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤(거리)<br>겹치면 <b>여기 고정</b>.';
 const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br><b>🧲 자동 맞춤</b>(기본 켬): 고정하면 폰이 실물 표면을 계속 모아 지도를 만들고, 모델 전체(앞뒤·좌우·높이·각도)를 스스로 맞춥니다. 처음엔 넓게 찾고, 이후엔 조금씩 계속 보정. 부재를 따라 천천히 걸으며 끝단까지 비추면 길이방향도 맞습니다.<br><b>🔍 판정</b>: 켜 두면 비추는 동안 계속 부속마다 있음(초록)·없음(빨강)·애매(노랑)를 갱신합니다.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 좌우: 회전(노란 + 지점 기준)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>다시</b>: 맞추기 단계로';
 const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G;$('#ov').classList.toggle('aim',!locked||fine)};
 
@@ -298,9 +298,9 @@ $('#go').onclick=async()=>{
   G.dist=Math.max(1.5,Math.min(12,size.x*0.75));G.h=-0.6;G.yaw=0;G.side=0;
   magOn=true;chkOn=false;scan=null;$('#bMag').classList.add('on');$('#bChk').classList.remove('on');
   auto=session.depthUsage!==undefined;MAP.clear();CANDS=null;coarseDone=true;autoTry=0;lastT=0;dtAvg=16;
-  if(auto){model.visible=false;$('#ov').classList.add('aim');pill('부재 시작 끝(①)을 화면 가운데 + 로 겨누고 1~2초 멈추세요',true)}
+  model.visible=true;if(auto){pill('하늘색 윤곽을 실물에 겹치면 자동으로 붙습니다',true)}
   else{model.visible=true;pill('이 폰은 깊이 인식이 없어 자동 맞춤이 안 됩니다 · 손으로 맞추고 [여기 고정]',true)}
-  $('#lock').style.display=auto?'none':'';
+  $('#lock').style.display='';snapFit=null;userDistT=0;
   setHelp();drawStat();
   session.addEventListener('end',endAR);
 };
@@ -322,7 +322,7 @@ rr.setAnimationLoop((t,frame)=>{
   if(camFwd.lengthSq()<1e-4)camFwd.set(0,0,-1);camFwd.normalize();
   camRight.set(-camFwd.z,0,camFwd.x);camReady=true;
   if(lastT){dtAvg=dtAvg*0.95+(t-lastT)*0.05;heavy=dtAvg>45}lastT=t;
-  if(model&&!locked&&!auto){
+  if(model&&!locked){
     // 가이드: 폰 앞 dist 지점, 수평 유지, 길이축은 화면 가로 방향 + yaw
     model.position.copy(camPos).addScaledVector(camFwd,G.dist).addScaledVector(camRight,G.side);model.position.y=camPos.y+G.h;
     model.rotation.set(0,Math.atan2(-camRight.z,camRight.x)+G.yaw,0);
@@ -337,8 +337,11 @@ rr.setAnimationLoop((t,frame)=>{
     if(locked&&anchor&&!editing){const p=frame.getPose(anchor.anchorSpace,ref);if(p){anchorM=(anchorM||new THREE.Matrix4()).fromArray(p.transform.matrix);
       _mm.multiplyMatrices(anchorM,offM);_mm.decompose(model.position,model.quaternion,_sc)}}
     frameNo++;
-    if(auto&&!locked&&vp&&frameNo%6===0&&!autoBusy){const pts=depthPts(frame,vp);if(pts)mapAddRaw(pts);
-      if(frameNo-autoTry>(heavy?60:36)&&MAP.size>1200){autoTry=frameNo;if(CANDS){autoBusy=true;setTimeout(()=>{try{recheck()}finally{autoBusy=false;drawStat()}},20)}else tryAuto(frame,vp)}}
+    if(auto&&!locked&&vp){
+      if(frameNo%10===0&&performance.now()-userDistT>3000)autoDist(frame,vp);
+      if(frameNo%6===0){const pts=depthPts(frame,vp);if(pts)mapAddRaw(pts)}
+      if(frameNo%(heavy?24:15)===0)snapTry();
+    }
     if(locked&&!editing&&vp&&session.depthUsage!==undefined){
       if(magOn&&frameNo%(heavy?16:8)===0)magStep(frame,vp);
       if(auto&&performance.now()<altUntil&&performance.now()-altLast>4000){altLast=performance.now();altCheck()}
@@ -455,15 +458,20 @@ function scanFrame(frame,ref,vp){
   const view=vp.views[0];let di=null;try{di=frame.getDepthInformation(view)}catch(e){scan.err=e.message}
   if(!di)return;scan.ok=true;
   _vi.fromArray(view.transform.inverse.matrix);_pj.fromArray(view.projectionMatrix);
-  const look=(w)=>{const v=_c.set(w.x,w.y,w.z,1).applyMatrix4(_vi);const zp=-v.z;if(zp<0.3||zp>3.5)return null;
+  const P00=_pj.elements[0],P11=_pj.elements[5];
+  const dget=(u,v)=>{if(u<0||u>1||v<0||v>1)return 0;try{return di.getDepthInMeters(u,v)}catch(e){return 0}};
+  const look=(w,spread)=>{const v=_c.set(w.x,w.y,w.z,1).applyMatrix4(_vi);const zp=-v.z;if(zp<0.3||zp>3.5)return null;
     v.applyMatrix4(_pj);const x=v.x/v.w,y=v.y/v.w;if(x<-0.95||x>0.95||y<-0.95||y>0.95)return null;
-    let d;try{d=di.getDepthInMeters((x+1)/2,(1-y)/2)}catch(e){return null}if(!(d>0.1))return null;return [zp,d]};
+    const u0=(x+1)/2,v0=(1-y)/2;const d=dget(u0,v0);if(!spread){if(!(d>0.1))return null;return [zp,d]}
+    // 주변(실제 5cm 범위)도 같이 봄: 정렬이 몇 cm 어긋나도 얇은 판을 놓치지 않게
+    const du=spread/zp*P00/2,dv=spread/zp*P11/2;const ds=[d,dget(u0+du,v0),dget(u0-du,v0),dget(u0,v0+dv),dget(u0,v0-dv)].filter(q=>q>0.1);
+    if(!ds.length)return null;return [zp,ds]};
   // 본체: 정렬 오차
   for(const m of mainSamp)for(let i=0;i<m.samp.length;i+=2){_w.copy(m.samp[i]).applyMatrix4(m.mesh.matrixWorld);const r=look(_w);if(r&&Math.abs(r[1]-r[0])<0.15)scan.res.push(r[1]-r[0])}
   for(const p of PIECES){const M=p.mesh.matrixWorld;
-    for(const q of p.use){_w.copy(q).applyMatrix4(M);const r=look(_w);if(!r)continue;
-      const [zp,d]=r,tol=Math.max(0.035,0.02*zp);
-      if(Math.abs(d-zp)<=tol)p.sup++;else if(d>zp+tol)p.abs++;}}
+    for(const q of p.use){_w.copy(q).applyMatrix4(M);const r=look(_w,0.03);if(!r)continue;
+      const [zp,ds]=r,tolS=Math.max(0.05,0.02*zp,2.5*noiseEst),tolA=Math.max(0.10,3*noiseEst); // 없음은 주변까지 전부 뚫려 보일 때만
+      if(ds.some(d=>Math.abs(d-zp)<=tolS))p.sup++;else if(ds.every(d=>d>zp+tolA))p.abs++;}}
 }
 function finishScan(){
   const sc=scan;scan=null;$('#bChk').classList.remove('on');if(!sc)return;window.__last=sc;
@@ -500,7 +508,7 @@ function mapAdd(pts){
     const k=Math.round(v.x/0.03)+','+Math.round(v.y/0.03)+','+Math.round(v.z/0.03);
     const e=MAP.get(k);if(e){e[0]=(e[0]*e[3]+v.x)/(e[3]+1);e[1]=(e[1]*e[3]+v.y)/(e[3]+1);e[2]=(e[2]*e[3]+v.z)/(e[3]+1);e[3]=Math.min(e[3]+1,8);e[4]=now}
     else MAP.set(k,[v.x,v.y,v.z,1,now])}
-  if(now-mapT>2000){mapT=now;for(const[k,e]of MAP)if(now-e[4]>15000)MAP.delete(k)}
+  if(now-mapT>2000){mapT=now;for(const[k,e]of MAP)if(now-e[4]>15000)MAP.delete(k)}capMap()
 }
 function modelWorld(){ // 표면 점·법선(월드)
   model.updateMatrixWorld(true);const M=new THREE.Matrix4().multiplyMatrices(model.matrixWorld,rollG.matrix).multiply(inner.matrix);
@@ -524,7 +532,7 @@ function score(D,W,H,cell,thr){let ok=0,n=0;const R=Math.ceil(thr/cell);
       for(const i of L){const dx=W[3*i]-x,dy=W[3*i+1]-y,dz=W[3*i+2]-z,q=dx*dx+dy*dy+dz*dz;if(q<best)best=q}}
     n++;if(best<thr*thr)ok++}
   return n?ok/n:0}
-function reg4(D,iters,thr0){
+function reg4(D,iters,thr0,lamAx){
   // 점-면 ICP, 미지수 = [tx,ty,tz,θ], 회전 중심 = 모델 중심
   let used=0,err=0;
   for(let it=0;it<iters;it++){
@@ -541,8 +549,9 @@ function reg4(D,iters,thr0){
       const relx=wx-c0.x,relz=wz-c0.z;const J=[nx,ny,nz,nx*relz-nz*relx];
       for(let p=0;p<4;p++){bv[p]+=wgt*J[p]*r;for(let q=0;q<4;q++)A[4*p+q]+=wgt*J[p]*J[q]}
       used++;err+=ar}
-    if(used<150)break;err/=used;
+    if(used<150)break;err/=used;noiseEst=noiseEst*0.7+err*1.25*0.3;
     for(let p=0;p<4;p++)A[5*p]+=used*1e-4;
+    if(lamAx){const ry=model.rotation.y,a=[Math.cos(ry),0,-Math.sin(ry)];for(let p=0;p<3;p++)for(let q=0;q<3;q++)A[4*p+q]+=lamAx*used*a[p]*a[q]} // 길이방향은 끝단·부속이 보일 때만 움직이게
     const sol=solve4(A,bv);if(!sol)break;
     const th=Math.max(-0.03,Math.min(0.03,sol[3]));rotAbout(model.position.clone(),th);
     model.position.x+=sol[0];model.position.y+=sol[1];model.position.z+=sol[2];
@@ -566,10 +575,13 @@ function coarse(D){
 }
 /* ---------- 원버튼: 자동 찾기 ---------- */
 function mapAddRaw(pts){const now=performance.now();
-  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];if((x-camPos.x)**2+(z-camPos.z)**2>25)continue;
+  model.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(model.matrixWorld).invert(),w=new THREE.Vector3();
+  const hx=size.x/2+0.8,hy=Math.max(size.y,size.z)/2+0.6;
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];w.set(x,y,z).applyMatrix4(inv);if(Math.abs(w.x)>hx||Math.abs(w.y)>hy||Math.abs(w.z)>hy)continue;
     const k=Math.round(x/0.03)+','+Math.round(y/0.03)+','+Math.round(z/0.03);const e=MAP.get(k);
     if(e){e[0]=(e[0]*e[3]+x)/(e[3]+1);e[1]=(e[1]*e[3]+y)/(e[3]+1);e[2]=(e[2]*e[3]+z)/(e[3]+1);e[3]=Math.min(e[3]+1,8);e[4]=now}else MAP.set(k,[x,y,z,1,now])}
-  if(now-mapT>2000){mapT=now;for(const[k,e]of MAP)if(now-e[4]>30000)MAP.delete(k)}}
+  if(now-mapT>500){mapT=now;for(const[k,e]of MAP)if(now-e[4]>4000)MAP.delete(k)}capMap()}
+function capMap(){if(MAP.size>15000){let n=MAP.size-15000;for(const k of MAP.keys()){MAP.delete(k);if(--n<=0)break}}}
 function surfAt(frame,vp,u,v){const view=vp.views[0];let di;try{di=frame.getDepthInformation(view)}catch(e){return null}if(!di)return null;
   let d;try{d=di.getDepthInMeters(u,v)}catch(e){return null}if(!(d>0.3&&d<5))return null;
   _ip.fromArray(view.projectionMatrix).invert();_vm.fromArray(view.transform.matrix);
@@ -579,6 +591,9 @@ function boxPts(margin){ // 현재 모델 주변의 지도 점
   const hx=size.x/2+margin,hy=Math.max(size.y,size.z)/2+margin;
   for(const e of MAP.values()){if(e[3]<2)continue;v.set(e[0],e[1],e[2]).applyMatrix4(inv);if(Math.abs(v.x)<hx&&Math.abs(v.y)<hy&&Math.abs(v.z)<hy)D.push(e[0],e[1],e[2])}
   return D}
+/* 깊이 잡음 추정: 본체 표면과의 거리 중앙값으로 (나쁜 환경일수록 허용폭이 커짐) */
+let noiseEst=0.02;
+function noiseTol(){return Math.min(0.09,Math.max(0.04,2.5*noiseEst))}
 function fit(D,thr){const{W,N}=modelWorld();return scoreP(D,W,N,hashW(W,0.12),0.12,thr)}
 function tryAuto(frame,vp){
   const P=surfAt(frame,vp,0.5,0.5),Pu=surfAt(frame,vp,0.5,0.44),Pr=surfAt(frame,vp,0.56,0.5);
@@ -643,6 +658,19 @@ function recheck(){ // 지도가 늘어난 뒤 후보 재평가
     reg4(D,2,0.06);c.s=fit(D,0.04);c.p=model.position.clone();c.r=model.rotation.y}
   CANDS=keep;decide();
 }
+/* 가운데 + 의 실물 거리에 맞춰 윤곽 거리 자동 조절 (두 손가락으로 거리 바꾸면 3초간 멈춤) */
+function autoDist(frame,vp){const P=surfAt(frame,vp,0.5,0.5);if(!P)return;
+  const d=(P.x-camPos.x)*camFwd.x+(P.z-camPos.z)*camFwd.z;const hz=(roll%2?size.y:size.z)/2;
+  const want=d+hz*0.6;if(want>0.5&&want<6)G.dist+=(want-G.dist)*0.3}
+/* 윤곽이 실물 근처면 깊이 점에 맞춰 보고, 잘 맞으면 그 자리에 붙임 */
+function snapTry(){
+  const D=boxPts(0.35);if(D.length<1500){snapFit=null;return}
+  const p0=model.position.clone(),r0=model.rotation.y;
+  reg4(D,4,0.15);const f=fit(D,noiseTol());snapFit=f;
+  const mv=model.position.distanceTo(p0),rot=Math.abs(model.rotation.y-r0);
+  if(f>=0.5&&mv<0.6&&rot<0.2){autoLock();pill(`자동으로 붙었습니다 · 일치 ${(f*100|0)}%`)}
+  else{model.position.copy(p0);model.rotation.y=r0}
+}
 function coarseAuto(D){
   const p0=model.position.clone(),r0=model.rotation.y,ax=new THREE.Vector3(Math.cos(r0),0,-Math.sin(r0)),nm=new THREE.Vector3(Math.sin(r0),0,Math.cos(r0));
   const sub=[];const st=Math.max(1,Math.floor(D.length/3/500));for(let j=0;j<D.length;j+=3*st)sub.push(D[j],D[j+1],D[j+2]);
@@ -661,15 +689,15 @@ function fitSub(D){ // 표면 점 1/4만 써서 빠르게
 function autoLock(){locked=true;fine=false;chkOn=true;scan=null;$('#bChk').classList.add('on');$('#bFine').classList.remove('on');
   $('#ov').classList.add('locked');reanchor();setHelp();
   // 이후 지도는 모델 주변만 유지
-  const keep=boxPts(0.5);MAP.clear();mapAdd(keep)}
+  const keep=[];for(const e of MAP.values())keep.push(e[0],e[1],e[2]);MAP.clear();mapAdd(keep);snapFit=null}
 function magStep(frame,vp){
   const pts=depthPts(frame,vp);if(!pts)return;mapAdd(pts);
   const D=mapPts();if(D.length<900){magErr=null;return}
   const p0=model.position.clone(),r0=model.rotation.y;
   if(!coarseDone&&D.length>3000){coarseDone=true;const s0=coarse(D);pill(`자동 맞춤 · 일치 ${(s0*100|0)}%`)}
   const pc=model.position.clone(),rc=model.rotation.y;
-  const r=reg4(D,4,0.12);
-  if(r.used<150||r.err>0.05){model.position.copy(pc);model.rotation.y=rc;if(p0.distanceTo(pc)>0)adjustDone();magErr=null;return}
+  const r=reg4(D,4,0.12,50); // 길이방향은 붙인 자리 유지(끝단은 눈으로 대조·조정)
+  if(r.used<150||r.err>Math.max(0.05,2*noiseEst)){model.position.copy(pc);model.rotation.y=rc;if(p0.distanceTo(pc)>0)adjustDone();magErr=null;return}
   // 부드럽게 적용 (한 번에 최대 3cm, 0.6°)
   const a=0.5,dp=model.position.clone().sub(pc).multiplyScalar(a);const L=dp.length();if(L>0.03)dp.multiplyScalar(0.03/L);
   let dr=(model.rotation.y-rc)*a;dr=Math.max(-0.0105,Math.min(0.0105,dr));
@@ -692,7 +720,7 @@ function depthPts(frame,vp){
 function prepCheck(){startScan(true);scan.res=[]}
 function updateCheck(){
   const r=scan.res.map(Math.abs).sort((a,b)=>a-b);const med=r.length?r[r.length>>1]:null;scan.med=med;
-  const bad=r.length<60||med>0.05;
+  const bad=r.length<60||med>Math.max(0.08,1.5*noiseEst);
   for(const p of PIECES){const n=p.sup+p.abs;
     if(n<4){p.st=null;continue}
     if(bad){p.st='na';continue}
@@ -702,7 +730,7 @@ function updateCheck(){
 function drawStat(){
   const st=$('#stat');if(!session){st.textContent='';return}
   let h=`${markName}`;
-  if(!locked)h+=auto?` · 🔎 찾는 중 (지도 ${MAP.size})`:' · 손으로 맞추는 중';
+  if(!locked)h+=auto?` · 겹치는 중${snapFit!=null?' · 일치 '+(snapFit*100|0)+'% (50%면 붙음)':''}`:' · 손으로 맞추는 중';
   if(heavy)h+=' · 저사양 모드';
   else{h+=magOn?` · 🧲${magErr!=null?' 차이 '+(magErr*100).toFixed(1)+'cm':' 대기'}`:' · 🧲끔';
     if(chkOn){const t=tally();h+=` · <b>있음 ${t.ok}</b> <i>없음 ${t.ng}</i> <u>애매 ${t.na}</u>`+(scan&&scan.med!=null&&scan.med>0.05?' (정렬부족)':'')}}
@@ -736,8 +764,8 @@ function rotAbout(pv,a){const c=Math.cos(a),s2=Math.sin(a);const x=model.positio
 const pvMark=new THREE.Mesh(new THREE.SphereGeometry(0.03,12,8),new THREE.MeshBasicMaterial({color:0xffd166,depthTest:false}));pvMark.renderOrder=9;pvMark.visible=false;as.add(pvMark);
 let pivot=null;
 /* 고정: 지금 보이는 자리에 그대로 둔다 (수평 유지) */
-$('#lock').onclick=()=>{if(!model)return;MAP.clear();coarseDone=false;locked=true;fine=false;reanchor();$('#bFine').classList.remove('on');$('#ov').classList.add('locked');setHelp();pill('고정됨 · 자석이 계속 실물에 맞춥니다')};
-$('#bRe').onclick=()=>{if(auto){CANDS=null;locked=false;reanchor();MAP.clear();chkOn=false;$('#bChk').classList.remove('on');for(const p of PIECES)p.st=null;applyMode();model.visible=false;$('#ov').classList.remove('locked');$('#ov').classList.add('aim');pill('다시 찾기 · 끝단 쪽을 + 로 겨누세요',true);return}
+$('#lock').onclick=()=>{if(!model)return;if(auto){autoLock();pill('고정 · 자동 맞춤이 계속 보정합니다');return}MAP.clear();coarseDone=false;locked=true;fine=false;reanchor();$('#bFine').classList.remove('on');$('#ov').classList.add('locked');setHelp();pill('고정됨 · 자석이 계속 실물에 맞춥니다')};
+$('#bRe').onclick=()=>{if(auto){CANDS=null;locked=false;reanchor();MAP.clear();chkOn=false;$('#bChk').classList.remove('on');for(const p of PIECES)p.st=null;applyMode();model.visible=true;syncG();$('#ov').classList.remove('locked');setHelp();pill('윤곽을 실물에 다시 겹치세요',true);return}
   locked=false;reanchor();fine=false;$('#bFine').classList.remove('on');$('#ov').classList.remove('locked');
   // 현재 자리에서 이어서 맞추도록 가이드 값을 되돌려 계산
   if(camReady&&model)syncG();
@@ -781,11 +809,11 @@ touch.addEventListener('touchmove',e=>{
     const pinch=Math.abs(g.d-g0.d)>1.5*Math.hypot(dx,dy);const fw=pinch?(g0.d/g.d-1)*d*k:0;
     if(pinch){if(locked)model.position.addScaledVector(camFwd,fw);else G.dist=Math.max(0.5,Math.min(30,G.dist+fw))}
     else if(locked){model.position.addScaledVector(camRight,dx*s);model.position.y-=dy*s}
-    else{G.side+=dx*s;G.h-=dy*s}
+    else{G.side+=dx*s;G.h-=dy*s;if(pinch)userDistT=performance.now()}
   }
   g0=g;
 });
-window.__ar={altCheck,recheck,get CANDS(){return CANDS},setCam(p){camPos.copy(p)},boxPts,fit,coarseAuto,setRoll(r){roll=r;rollG.rotation.x=r*Math.PI/2},depthPts,doRoll,tryAuto,mapAddRaw,get locked(){return locked},get lockScore(){return lockScore},get roll(){return roll},setAuto(){auto=true},THREE,magStep,MAP,coarse,reg4,mapPts,get coarseDone(){return coarseDone},prepCheck,updateCheck,tally,startScan,scanFrame,finishScan,get PIECES(){return PIECES},get scan(){return scan},icp,get model(){return model},get S(){return SAMP},get rollG(){return rollG},get inner(){return inner}};
+window.__ar={get noiseEst(){return noiseEst},snapTry,get snapFit(){return snapFit},altCheck,recheck,get CANDS(){return CANDS},setCam(p){camPos.copy(p)},boxPts,fit,coarseAuto,setRoll(r){roll=r;rollG.rotation.x=r*Math.PI/2},depthPts,doRoll,tryAuto,mapAddRaw,get locked(){return locked},get lockScore(){return lockScore},get roll(){return roll},setAuto(){auto=true;coarseDone=true},THREE,magStep,MAP,coarse,reg4,mapPts,get coarseDone(){return coarseDone},prepCheck,updateCheck,tally,startScan,scanFrame,finishScan,get PIECES(){return PIECES},get scan(){return scan},icp,get model(){return model},get S(){return SAMP},get rollG(){return rollG},get inner(){return inner}};
 </script>
 </body>
 </html>
