@@ -5,79 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>부재 AR 대조</title>
 <style>
-/* 공장 바닥에서 한 손으로 쓰는 AR 도구. 큰 버튼, 높은 대비. */
 :root{--bg:#121417;--card:#1d2025;--ink:#f1f0ec;--mute:#a7abb1;--pri:#c8453b;--ok:#3fb36b;--line:#33373e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
 .btn{min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn:disabled{opacity:.45}
 .note{color:var(--mute);font-size:14px}
-#start{padding:20px max(5vw,16px) 30px;max-width:720px;margin:0 auto}
-h1{font-size:28px;margin:6px 0 4px;letter-spacing:-.01em}
-#view3d{width:100%;height:46vh;min-height:280px;border-radius:14px;background:#24282e;display:block;margin:14px 0;touch-action:none}
-.steps{margin:12px 0;padding-left:20px}.steps li{margin:6px 0}
-#nums{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.num{width:42px;height:42px;border-radius:50%;border:2px solid transparent;color:#fff;font-weight:700}
-.num.on{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#start{padding:18px max(5vw,16px) 30px;max-width:720px;margin:0 auto}
+h1{font-size:26px;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 160px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
+#view3d{width:100%;height:44vh;min-height:260px;border-radius:14px;background:#24282e;display:block;margin:12px 0;touch-action:none}
 #msg{min-height:1.4em;white-space:pre-line}
-/* AR overlay */
-#ov{display:none;position:fixed;inset:0;pointer-events:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.steps{margin:10px 0;padding-left:20px}.steps li{margin:5px 0}
+
+/* ---- AR overlay: 화면 대부분을 비워 둔다 ---- */
+#ov{display:none;position:fixed;inset:0}
 #ov.on{display:block}
-#ov .top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(#000c,#0000);pointer-events:auto}
-#ov .bot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(#0000,#000d);pointer-events:auto;display:flex;flex-direction:column;gap:8px}
-#ov .row{display:flex;gap:8px;flex-wrap:wrap}
-#ov .row .btn{flex:1 1 0}
-#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0008}
-#cross::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
-#cross.lost{border-color:#ff8a80;opacity:.6}
-#arMsg{font-size:15px;font-weight:600;text-shadow:0 1px 3px #000}
-#arSub{font-size:13px;color:#ddd;text-shadow:0 1px 3px #000}
-#tune{display:none}
-#ov.aligned #tune{display:flex}
-#ov.aligned #cross{display:none}
-#arNums{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-#arNums .num{flex:none;width:38px;height:38px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#touch{position:absolute;inset:0;touch-action:none}
+#pill{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;justify-content:center;pointer-events:none}
+#pill span{background:#000a;color:#fff;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;max-width:100%;text-align:center;transition:opacity .4s}
+#pill span.fade{opacity:.35}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:6px 6px calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;gap:6px;pointer-events:none}
+#bar button{pointer-events:auto;width:56px;height:56px;border-radius:16px;border:0;background:#000a;color:#fff;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+#bar button b{font-size:19px;font-weight:600}
+#bar button.on{background:#c8453bdd}
+#lock{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);min-height:52px;padding:0 26px;border-radius:999px;border:0;background:var(--ok);color:#fff;font-weight:700;font-size:17px;box-shadow:0 2px 10px #0008}
+#ov.locked #lock{display:none}
+#ov:not(.locked) .lk{display:none}
+#help{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 46px);background:#000c;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;display:none}
+#help.show{display:block}
+#help b{color:#ffd166}
 </style>
 </head>
 <body>
 <section id="start">
   <h1>부재 AR 대조</h1>
-  <p class="note">검사 앱에서 받은 3D 파일(ZIP 또는 GLB)을 열고, 실물 부재 양 끝의 기준점 두 곳을 찍으면 모델이 실물 위에 겹쳐집니다. 파일은 이 폰 안에서만 열리고 어디에도 올라가지 않습니다.</p>
-  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
-    <label class="btn pri">📂 3D 파일 열기<input id="file" type="file" accept=".glb,.zip,model/gltf-binary,application/zip" hidden></label>
-    <button class="btn ok" id="go" disabled>AR 시작</button>
+  <p class="note">부재 마크를 고르거나 검사 앱에서 받은 3D 파일(ZIP·GLB)을 연 뒤 AR을 시작하세요. 모델 윤곽을 실물에 겹쳐 맞추고 고정하면, 그 자리에 남아 있어서 부재 주위를 돌며 볼 수 있습니다.</p>
+  <div class="row">
+    <input id="q" list="marks" placeholder="마크 입력 (예: MC1-8)" autocomplete="off">
+    <datalist id="marks"></datalist>
+    <button class="btn" id="bLoad">불러오기</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="btn">📂 파일 열기<input id="file" type="file" accept=".glb,.zip,model/gltf-binary,application/zip" hidden></label>
     <button class="btn" id="bRollP">↻ 90° 굴리기</button>
+    <button class="btn ok" id="go" disabled>AR 시작</button>
   </div>
   <p id="msg" class="note"></p>
   <canvas id="view3d" aria-label="3D 미리보기"></canvas>
-  <div id="nums"></div>
+  <div class="legend"><span><i style="background:#5ee7ff"></i>본체 윤곽</span><span><i style="background:#ff2bd6"></i>볼트 구멍</span><span><i style="background:#e8590c"></i>부속(번호별 색)</span></div>
   <ol class="steps note">
-    <li>부재가 놓인 모습과 미리보기가 같도록 <b>90° 굴리기</b>로 맞춥니다(맨 윗면이 같은 면이 되게).</li>
-    <li><b>기준점 ①</b> = 부재 <b>시작 끝</b>(검사 앱 그림의 ① 쪽), <b>맨 윗면 가운데</b>. 화면 가운데 동그라미를 그 점에 맞추고 버튼.</li>
-    <li><b>기준점 ②</b> = 반대쪽 끝, 같은 자리.</li>
-    <li>부속 위치가 반대로 보이면 <b>끝 바꾸기</b>. 조금 어긋나면 ▲▼ ◀▶ ↺↻ 로 맞춥니다.</li>
-    <li>번호를 누르면 그 부속만 진하게 보입니다. 번호 뜻은 검사 앱 체크리스트와 같습니다.</li>
+    <li>미리보기를 실물이 놓인 모습과 같게 <b>90° 굴리기</b>로 맞춥니다.</li>
+    <li>AR을 켜면 모델이 화면 앞에 떠 있습니다. <b>폰을 들고 걸어서</b> 윤곽이 실물과 겹치게 하세요. 손가락으로는 <b>좌우 끌기 = 돌리기, 위아래 끌기 = 높이, 두 손가락 벌리기 = 거리</b>.</li>
+    <li>겹치면 <b>여기 고정</b>. 그 뒤엔 모델이 공간에 붙어 있습니다.</li>
+    <li>고정 뒤 미세 조정: <b>한 손가락 끌기 = 이동, 두 손가락 돌리기 = 회전, 두 손가락 위아래 = 높이</b>. <b>정밀</b>을 켜면 5배 천천히 움직입니다.</li>
+    <li>부속이 반대 끝에 보이면 <b>끝 바꾸기</b>.</li>
   </ol>
   <p class="note" id="support"></p>
 </section>
 
 <div id="ov">
-  <div class="top"><div id="arMsg"></div><div id="arSub"></div></div>
-  <div id="cross"></div>
-  <div class="bot">
-    <div id="arNums"></div>
-    <div class="row" id="pick"><button class="btn pri" id="bP">기준점 ① 찍기</button><button class="btn" id="bReset">다시</button></div>
-    <div class="row" id="tune">
-      <button class="btn" data-t="up">▲</button><button class="btn" data-t="dn">▼</button>
-      <button class="btn" data-t="l">◀</button><button class="btn" data-t="r">▶</button>
-      <button class="btn" data-t="ccw">↺</button><button class="btn" data-t="cw">↻</button>
-      <button class="btn" id="bSwap">끝 바꾸기</button><button class="btn" id="bRoll">90° 굴리기</button><button class="btn" id="bGhost">본체 투명도</button>
-    </div>
-    <div class="row"><button class="btn" id="bExit">AR 끝내기</button></div>
+  <div id="touch"></div>
+  <div id="pill"><span id="pillT"></span></div>
+  <div id="help"></div>
+  <button id="lock">여기 고정</button>
+  <div id="bar">
+    <button id="bRe" class="lk"><b>⟲</b>다시</button>
+    <button id="bFlip"><b>⇄</b>끝</button>
+    <button id="bRoll"><b>↻</b>굴리기</button>
+    <button id="bGhost"><b>◐</b>투명</button>
+    <button id="bFine" class="lk"><b>✥</b>정밀</button>
+    <button id="bHelp"><b>?</b>도움</button>
+    <button id="bExit"><b>✕</b>종료</button>
   </div>
 </div>
 
@@ -89,181 +95,201 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
 const msg=t=>{$('#msg').textContent=t};
-let model=null, inner=null, roll=0, markName='', M1=null, M2=null, parts={}, HL=null, ghost=0.22, refs=[];
+const EDGE=0x5ee7ff, HOLE=0xff2bd6;
 
-/* ---------- preview renderer ---------- */
+/* model = 위치·방향(월드), rollG = 길이축 굴리기, inner = 원본(중심을 원점으로 옮김) */
+let model=null, rollG=null, inner=null, roll=0, markName='', size=new THREE.Vector3(), mainMats=[], edgeMats=[];
+const GHOST=[0.25,0.5,0.0]; let ghostI=0;
+
+/* ---------- 미리보기 ---------- */
 const cv=$('#view3d');
 const pr=new THREE.WebGLRenderer({canvas:cv,antialias:true});pr.setPixelRatio(Math.min(devicePixelRatio,2));
 const ps=new THREE.Scene();ps.background=new THREE.Color('#24282e');
-ps.add(new THREE.HemisphereLight(0xffffff,0x444444,2.2));
 const pc=new THREE.PerspectiveCamera(45,1,0.05,200);pc.position.set(-8,5,9);
 const oc=new OrbitControls(pc,cv);oc.enableDamping=true;
 function sizePrev(){const w=cv.clientWidth,h=cv.clientHeight;pr.setSize(w,h,false);pc.aspect=w/h;pc.updateProjectionMatrix()}
 new ResizeObserver(sizePrev).observe(cv);
 pr.setAnimationLoop(()=>{oc.update();pr.render(ps,pc)});
 
-/* ---------- file loading (GLB or stored/deflated ZIP) ---------- */
-async function unzipFirstGlb(buf){
+/* ---------- ZIP / GLB ---------- */
+async function zipEntry(buf,want){
   const dv=new DataView(buf);let o=0;
   while(o+30<=buf.byteLength&&dv.getUint32(o,true)===0x04034b50){
     const method=dv.getUint16(o+8,true),csize=dv.getUint32(o+18,true),nlen=dv.getUint16(o+26,true),xlen=dv.getUint16(o+28,true);
     const name=new TextDecoder().decode(new Uint8Array(buf,o+30,nlen));const start=o+30+nlen+xlen;const data=new Uint8Array(buf,start,csize);
-    if(/\.glb$/i.test(name)){
+    if(want?name===want:/\.glb$/i.test(name)){
       if(method===0)return {name,buf:data.slice().buffer};
-      if(method===8){const ds=new DecompressionStream('deflate-raw');const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();return {name,buf:out}}
+      if(method===8){const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return {name,buf:out}}
       throw new Error('지원하지 않는 압축 방식');
     }
     o=start+csize;
   }
-  throw new Error('ZIP 안에 GLB 파일이 없습니다');
+  throw new Error(want?want+' 이(가) ZIP 안에 없습니다':'ZIP 안에 GLB 파일이 없습니다');
+}
+async function openBuf(buf,name){
+  if(new DataView(buf).getUint32(0,true)===0x04034b50)({name,buf}=await zipEntry(buf));
+  const gltf=await new GLTFLoader().parseAsync(buf,'');
+  setModel(gltf.scene,name.replace(/\.(glb|zip)$/i,'').replace(/_3D$/,''));
 }
 $('#file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;msg('여는 중…');
-  try{
-    let buf=await f.arrayBuffer(),name=f.name;
-    if(new DataView(buf).getUint32(0,true)===0x04034b50){({name,buf}=await unzipFirstGlb(buf))}
-    const gltf=await new GLTFLoader().parseAsync(buf,'');
-    setModel(gltf.scene,name.replace(/\.(glb|zip)$/i,'').replace(/_3D$/,''));
-  }catch(err){msg('파일을 열지 못했습니다: '+(err.message||err))}
+  try{await openBuf(await f.arrayBuffer(),f.name)}catch(err){msg('파일을 열지 못했습니다: '+(err.message||err))}
   e.target.value='';
 };
+/* 같은 사이트에 index.json + glb/<그룹>.zip 이 있으면 마크로 바로 불러오기 */
+let INDEX=null;
+(async()=>{try{const r=await fetch('index.json');if(!r.ok)return;INDEX=await r.json();
+  $('#marks').innerHTML=INDEX.map(x=>`<option value="${x.mark}">${x.type} ${x.prof||''} L${x.length}</option>`).join('');
+  const m=new URLSearchParams(location.search).get('m');if(m){$('#q').value=m;loadMark(m)}}catch(e){}})();
+async function loadMark(m){
+  m=m.trim().toUpperCase().replace(/_/g,'-');if(!m)return;
+  const it=INDEX&&INDEX.find(x=>x.mark===m);const grp=it?it.grp:m.replace(/-\d+[A-Z]?$/,'');
+  msg(m+' 불러오는 중…');
+  try{const r=await fetch(`glb/${grp}.zip`);if(!r.ok)throw new Error('glb/'+grp+'.zip 없음 ('+r.status+')');
+    const {buf}=await zipEntry(await r.arrayBuffer(),m+'.glb');
+    const gltf=await new GLTFLoader().parseAsync(buf,'');setModel(gltf.scene,m);
+    history.replaceState(null,'','?m='+encodeURIComponent(m));
+  }catch(err){msg('불러오지 못했습니다: '+(err.message||err)+'\n마크 목록이 이 사이트에 없으면 "파일 열기"를 쓰세요.')}
+}
+$('#bLoad').onclick=()=>loadMark($('#q').value);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')loadMark($('#q').value)});
 
 function setModel(root,name){
-  if(model){ps.remove(model)}
-  parts={};markName=name;
-  // unlit materials so colours read on dark steel; main is ghosted
-  root.traverse(o=>{if(!o.isMesh)return;
-    const nm=(o.material&&o.material.name)||o.name||'';const c0=o.material&&o.material.color;const c=c0?new THREE.Color().setRGB(c0.r,c0.g,c0.b,THREE.SRGBColorSpace):new THREE.Color('#ccc');
-    const isMain=/^main/.test(nm);
-    o.material=new THREE.MeshBasicMaterial({color:isMain?new THREE.Color('#d9dde3'):c,transparent:isMain,opacity:isMain?ghost:1,depthWrite:!isMain,side:THREE.DoubleSide});
-    o.userData.key=isMain?'main':nm;o.userData.base=o.material.color.clone();
-    o.renderOrder=isMain?2:1;
-    (parts[o.userData.key]=parts[o.userData.key]||[]).push(o);
-  });
-  inner=root;roll=0;model=new THREE.Group();model.add(inner);ps.add(model);
-  refs=[0,1].map(()=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.12),new THREE.MeshBasicMaterial({color:0xffffff}));s.userData.ref=1;model.add(s);return s});
-  computeRefs();
-  oc.target.set(0,0.6,0);pc.position.set(-9,6,10);
-  const L=M2.x-M1.x;
-  msg(`${name} · 길이 ${(L*1000).toFixed(0)}mm · 흰 공 = 기준점 위치(양 끝, 맨 윗면 가운데)`);
-  buildNums();$('#go').disabled=!xrOK;
+  if(model){model.parent&&model.parent.remove(model)}
+  markName=name;mainMats=[];edgeMats=[];
+  const edgeM=new THREE.LineBasicMaterial({color:EDGE,transparent:true,opacity:.95});edgeMats.push(edgeM);
+  const edgeA=new THREE.LineBasicMaterial({color:0x111111,transparent:true,opacity:.6});
+  const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  for(const o of meshes){
+    const nm=(o.material&&o.material.name)||o.name||'';const c0=o.material&&o.material.color;
+    const isMain=/^main/.test(nm), isHole=/^holes/.test(nm);
+    let mat;
+    if(isMain){mat=new THREE.MeshBasicMaterial({color:0xd9dde3,transparent:true,opacity:GHOST[ghostI],depthWrite:false,side:THREE.DoubleSide});mainMats.push(mat)}
+    else if(isHole){mat=new THREE.MeshBasicMaterial({color:HOLE,depthTest:false,transparent:true});o.renderOrder=5}
+    else mat=new THREE.MeshBasicMaterial({color:c0?new THREE.Color().setRGB(c0.r,c0.g,c0.b,THREE.SRGBColorSpace):0xcccccc,side:THREE.DoubleSide});
+    o.material=mat;
+    if(!isHole){const e=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,28),isMain?edgeM:edgeA);e.renderOrder=isMain?4:2;o.add(e)}
+  }
+  inner=root;rollG=new THREE.Group();rollG.add(inner);model=new THREE.Group();model.add(rollG);
+  const b=new THREE.Box3().setFromObject(inner);const c=b.getCenter(new THREE.Vector3());b.getSize(size);
+  inner.position.sub(c);roll=0;rollG.rotation.set(0,0,0);
+  ps.add(model);oc.target.set(0,0,0);pc.position.set(-size.x*.75,size.x*.5,size.x*1.0);
+  msg(`${name} · 길이 ${(size.x*1000).toFixed(0)}mm`);
+  $('#go').disabled=!xrOK;
 }
-// reference points = top face centre at both ends, in the model group's own frame (after roll)
-function computeRefs(){
-  inner.rotation.set(roll*Math.PI/2,0,0);inner.updateMatrix();
-  const v=new THREE.Vector3(),pts=[];let xmin=1e9,xmax=-1e9,zmin=1e9,zmax=-1e9;
-  for(const o of parts.main||[]){
-    const m=new THREE.Matrix4();let n=o;const chain=[];while(n&&n!==model){chain.unshift(n);n=n.parent}
-    for(const c of chain){c.updateMatrix();m.multiply(c.matrix)}
-    const p=o.geometry.attributes.position;
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);pts.push(v.x,v.y,v.z);xmin=Math.min(xmin,v.x);xmax=Math.max(xmax,v.x);zmin=Math.min(zmin,v.z);zmax=Math.max(zmax,v.z)}}
-  let y1=-1e9,y2=-1e9;for(let i=0;i<pts.length;i+=3){if(pts[i]<xmin+0.06)y1=Math.max(y1,pts[i+1]);if(pts[i]>xmax-0.06)y2=Math.max(y2,pts[i+1])}
-  M1=new THREE.Vector3(xmin,y1,(zmin+zmax)/2);M2=new THREE.Vector3(xmax,y2,(zmin+zmax)/2);
-  refs[0].position.copy(M1);refs[1].position.copy(M2);
-}
-function doRoll(){if(!inner)return;roll=(roll+1)%4;computeRefs();if(P1&&P2)align();
-  const t=`굴리기 ${roll*90}° (맨 윗면: ${['외측 플랜지','웨브 A면','내측 플랜지','웨브 B면'][roll]})`;msg(t);$('#arSub').textContent=t}
-function buildNums(){
-  const keys=Object.keys(parts).filter(k=>/^n\d+/.test(k)).sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1)));
-  const html=keys.map(k=>{const c='#'+parts[k][0].userData.base.getHexString();return `<button class="num" data-k="${k}" style="background:${c}">${k.slice(1)}</button>`}).join('');
-  $('#nums').innerHTML=html;$('#arNums').innerHTML=html;
-}
-function applyHL(){
-  for(const [k,arr] of Object.entries(parts)){if(k==='main')continue;for(const o of arr){const on=HL==null||k===HL;o.material.color.copy(on?o.userData.base:new THREE.Color('#555a61'));o.material.opacity=on?1:.35;o.material.transparent=!on}}
-  document.querySelectorAll('.num').forEach(b=>b.classList.toggle('on',b.dataset.k===HL));
-}
-for(const id of['#nums','#arNums'])$(id).addEventListener('click',e=>{const b=e.target.closest('.num');if(!b)return;HL=HL===b.dataset.k?null:b.dataset.k;applyHL()});
+function halfH(){return (roll%2?size.z:size.y)/2}
+function doRoll(){if(!rollG)return;roll=(roll+1)%4;rollG.rotation.x=roll*Math.PI/2;
+  const t=`굴리기 ${roll*90}° (맨 위: ${['외측 플랜지','웨브 A면','내측 플랜지','웨브 B면'][roll]})`;msg(t);pill(t)}
+$('#bRollP').onclick=doRoll;
 
-
+/* ---------- WebXR ---------- */
+let xrOK=false;
 function diag(head,errs){
   const ua=navigator.userAgent;const chrome=/Chrome\/\d+/.test(ua)&&!/SamsungBrowser|KAKAOTALK|NAVER|Line\/|wv\)|EdgA|OPR/.test(ua);
-  const tips=[];
-  if(!chrome)tips.push('• 지금 브라우저는 크롬이 아닌 것 같습니다. 주소를 복사해서 "Chrome" 앱에서 열어 주세요 (삼성 인터넷·카카오톡·Claude 앱 안 브라우저는 AR이 안 될 수 있습니다).');
-  tips.push('• 플레이스토어에서 "AR용 Google Play 서비스"(Google Play Services for AR)를 설치·업데이트해 주세요.');
-  tips.push('• 크롬을 최신으로 업데이트하고, 크롬에서 카메라 권한을 허용해 주세요.');
-  tips.push('• 폰 기종이 ARCore 지원 목록에 없으면 AR은 안 되고 3D 미리보기만 됩니다.');
-  msg(head+'\n'+tips.join('\n')+(errs.length?'\n(오류: '+errs[errs.length-1]+')':'')+'\n브라우저: '+(ua.match(/(SamsungBrowser|Chrome)\/[\d.]+/)||['알 수 없음'])[0]);
+  const tips=[];if(!chrome)tips.push('• 크롬 앱에서 열어 주세요 (삼성 인터넷·카카오톡 안 브라우저는 AR이 안 됩니다).');
+  tips.push('• "AR용 Google Play 서비스"를 업데이트하고, 크롬 카메라 권한을 허용하세요.');
+  tips.push('• "다른 앱 위에 표시"(채팅 버블 등)가 켜져 있으면 권한 창이 막힙니다.');
+  msg(head+'\n'+tips.join('\n')+(errs.length?'\n(오류: '+errs[errs.length-1]+')':''));
 }
-/* ---------- WebXR AR ---------- */
-let xrOK=false;
 (async()=>{
-  if(!navigator.xr){$('#support').textContent='이 브라우저는 AR(WebXR)을 지원하지 않습니다. 안드로이드 크롬 최신판과 "AR용 Google Play 서비스"가 필요합니다. 3D 미리보기만 됩니다.';return}
+  if(!window.isSecureContext){$('#support').textContent='https 주소가 아니라서 AR을 켤 수 없습니다. GitHub Pages 주소로 여세요.';return}
+  if(!navigator.xr){$('#support').textContent='이 브라우저는 AR(WebXR)을 지원하지 않습니다. 안드로이드 크롬에서 여세요.';return}
   try{xrOK=await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
-  $('#support').textContent=xrOK?'이 폰은 AR을 지원합니다.':'이 폰/브라우저에서는 AR을 시작할 수 없습니다(ARCore 미지원 또는 https 주소가 아님). 3D 미리보기만 됩니다.';
+  $('#support').textContent=xrOK?'이 폰은 AR을 지원합니다.':'이 폰/브라우저에서는 AR을 시작할 수 없습니다. 3D 미리보기만 됩니다.';
+  if(model)$('#go').disabled=!xrOK;
 })();
 
 const rr=new THREE.WebGLRenderer({antialias:true,alpha:true});rr.xr.enabled=true;rr.setPixelRatio(devicePixelRatio);
 rr.domElement.style.display='none';document.body.appendChild(rr.domElement);
 const as=new THREE.Scene();const ac=new THREE.PerspectiveCamera();
-const reticle=new THREE.Mesh(new THREE.RingGeometry(0.03,0.045,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));
-reticle.matrixAutoUpdate=false;reticle.visible=false;as.add(reticle);
-const pin=c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.03),new THREE.MeshBasicMaterial({color:c}));m.visible=false;as.add(m);return m};
-const pin1=pin(0xff5252),pin2=pin(0x40c4ff);
-let session=null,hitSrc=null,P1=null,P2=null,swap=false,adj={y:0,s:0,r:0},hitPose=null;
-const group=new THREE.Group();as.add(group);
+let session=null, locked=false, fine=false;
+/* 가이드(고정 전): 카메라 기준 거리·높이·회전. 고정 후: 월드 위치·회전 */
+const G={dist:4,h:-0.6,yaw:0};
+const camPos=new THREE.Vector3(), camRight=new THREE.Vector3(), camFwd=new THREE.Vector3();
+let camReady=false;
+
+let pillTimer=0;
+function pill(t,keep){const s=$('#pillT');s.textContent=t;s.classList.remove('fade');clearTimeout(pillTimer);if(!keep)pillTimer=setTimeout(()=>s.classList.add('fade'),3500)}
+const HELP_G='<b>맞추기 단계</b><br>폰을 들고 걸어서 하늘색 윤곽이 실물 모서리와 겹치게 하세요.<br>• 좌우로 끌기: 모델 돌리기<br>• 위아래로 끌기: 높이<br>• 두 손가락 벌리기/오므리기: 거리<br>겹치면 <b>여기 고정</b>.';
+const HELP_L='<b>고정됨</b> — 모델이 공간에 붙어 있습니다. 걸어 다니며 확인하세요.<br>• 한 손가락 끌기: 이동(바닥 방향)<br>• 두 손가락 돌리기: 회전<br>• 두 손가락 함께 위아래: 높이<br>• <b>정밀</b>: 5배 천천히<br>• <b>다시</b>: 맞추기 단계로';
+const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G};
 
 $('#go').onclick=async()=>{
+  const ov=$('#ov');
   const tries=[
-    {requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:$('#ov')}},
-    {requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:$('#ov')}},
-    {optionalFeatures:['hit-test','dom-overlay'],domOverlay:{root:$('#ov')}},
-    {requiredFeatures:['hit-test']},
+    {requiredFeatures:['local'],optionalFeatures:['dom-overlay','hit-test'],domOverlay:{root:ov}},
+    {requiredFeatures:['dom-overlay'],domOverlay:{root:ov}},
+    {optionalFeatures:['dom-overlay'],domOverlay:{root:ov}},
     {}
   ];
-  const errs=[];
+  const errs=[];ov.classList.add('on');
   for(const opt of tries){try{session=await navigator.xr.requestSession('immersive-ar',opt);break}catch(e){errs.push(e.message||String(e))}}
-  if(!session){diag('AR 세션을 열지 못했습니다.',errs);return}
-  rr.domElement.style.display='block';$('#ov').classList.add('on');
+  if(!session){ov.classList.remove('on');diag('AR 세션을 열지 못했습니다.',errs);return}
+  rr.domElement.style.display='block';
   rr.xr.setReferenceSpaceType('local');await rr.xr.setSession(session);
-  const vs=await session.requestReferenceSpace('viewer');
-  try{hitSrc=await session.requestHitTestSource({space:vs,entityTypes:['plane','point']})}catch(e){try{hitSrc=await session.requestHitTestSource({space:vs})}catch(e2){hitSrc=null}}
-  if(!hitSrc){session.end();diag('이 브라우저는 AR 표면 인식(히트 테스트)을 지원하지 않습니다.',[]);return}
-  if(model){ps.remove(model);model.children.filter(c=>c.userData.ref).forEach(c=>c.visible=false);group.add(model);model.visible=false}
-  resetPick();
+  ps.remove(model);as.add(model);
+  locked=false;ov.classList.remove('locked');camReady=false;
+  G.dist=Math.max(1.5,Math.min(12,size.x*0.75));G.h=-0.6;G.yaw=0;
+  setHelp();pill(markName+' · 윤곽을 실물에 겹치세요',true);
   session.addEventListener('end',endAR);
 };
 function endAR(){
-  hitSrc=null;session=null;rr.domElement.style.display='none';$('#ov').classList.remove('on','aligned');
-  if(model){group.remove(model);model.position.set(0,0,0);model.rotation.set(0,0,0);model.visible=true;model.children.filter(c=>c.userData.ref).forEach(c=>c.visible=true);ps.add(model)}
+  session=null;rr.domElement.style.display='none';$('#ov').classList.remove('on','locked');$('#help').classList.remove('show');
+  if(model){as.remove(model);model.position.set(0,0,0);model.rotation.set(0,0,0);ps.add(model)}
 }
 $('#bExit').onclick=()=>session&&session.end();
-function resetPick(){P1=P2=null;pin1.visible=pin2.visible=false;adj={y:0,s:0,r:0};if(model)model.visible=false;$('#ov').classList.remove('aligned');$('#bP').textContent='기준점 ① 찍기';$('#bP').disabled=false;
-  $('#arMsg').textContent='기준점 ①: 시작 끝, 맨 윗면 가운데';$('#arSub').textContent='폰을 천천히 움직여 바닥·철판을 인식시키고, 동그라미를 그 점에 맞춘 뒤 버튼';}
-$('#bReset').onclick=resetPick;
-$('#bP').onclick=()=>{
-  if(!hitPose){$('#arSub').textContent='아직 표면을 못 찾았습니다. 폰을 좌우로 천천히 움직여 주세요.';return}
-  const p=new THREE.Vector3().setFromMatrixPosition(hitPose);
-  if(!P1){P1=p;pin1.position.copy(p);pin1.visible=true;$('#bP').textContent='기준점 ② 찍기';$('#arMsg').textContent='기준점 ②: 반대쪽 끝, 같은 자리';$('#arSub').textContent='부재를 따라 걸어가서 찍어도 됩니다'}
-  else{P2=p;pin2.position.copy(p);pin2.visible=true;$('#bP').disabled=true;align()}
-};
-function align(){
-  if(!model||!P1||!P2)return;
-  const A=swap?M2:M1,B=swap?M1:M2;
-  const ang=v=>Math.atan2(-v.z,v.x);
-  const dm=new THREE.Vector3().subVectors(B,A),dr=new THREE.Vector3().subVectors(P2,P1);
-  const th=ang(new THREE.Vector3(dr.x,0,dr.z))-ang(new THREE.Vector3(dm.x,0,dm.z))+adj.r;
-  const Y=new THREE.Vector3(0,1,0);
-  const a=A.clone().applyAxisAngle(Y,th);
-  const axis=new THREE.Vector3(dr.x,0,dr.z).normalize();
-  model.rotation.set(0,th,0);
-  model.position.copy(P1).sub(a).addScaledVector(axis,adj.s).add(new THREE.Vector3(0,adj.y,0));
-  model.visible=true;$('#ov').classList.add('aligned');
-  const real=Math.hypot(dr.x,dr.z),mod=Math.hypot(dm.x,dm.z);
-  $('#arMsg').textContent=`${markName} 겹침 완료`;
-  $('#arSub').textContent=`실측 ${(real*1000).toFixed(0)}mm / 모델 ${(mod*1000).toFixed(0)}mm (차이 ${((real-mod)*1000).toFixed(0)}mm) · 높이차 ${((P2.y-P1.y)*1000).toFixed(0)}mm · 조정 높이 ${(adj.y*1000).toFixed(0)} / 이동 ${(adj.s*1000).toFixed(0)}mm / 회전 ${(adj.r*180/Math.PI).toFixed(1)}°`;
-}
-$('#tune').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;
-  const d={up:['y',.01],dn:['y',-.01],l:['s',-.01],r:['s',.01],ccw:['r',Math.PI/360],cw:['r',-Math.PI/360]}[t.dataset.t];adj[d[0]]+=d[1];align()});
-$('#bRollP').onclick=doRoll;$('#bRoll').onclick=doRoll;
-$('#bSwap').onclick=()=>{swap=!swap;adj={y:0,s:0,r:0};align()};
-$('#bGhost').onclick=()=>{ghost=ghost>0.5?0.1:ghost+0.2;for(const o of parts.main||[])o.material.opacity=ghost};
+$('#ov').addEventListener('beforexrselect',e=>e.preventDefault());
 
+const tmpQ=new THREE.Quaternion();
 rr.setAnimationLoop((t,frame)=>{
-  if(!frame||!hitSrc){return}
-  const ref=rr.xr.getReferenceSpace();const hs=frame.getHitTestResults(hitSrc);
-  if(hs.length){const pose=hs[0].getPose(ref);reticle.matrix.fromArray(pose.transform.matrix);reticle.visible=!P2;hitPose=reticle.matrix.clone();$('#cross').classList.remove('lost')}
-  else{reticle.visible=false;hitPose=null;$('#cross').classList.add('lost')}
+  if(!session)return;
+  const cam=rr.xr.getCamera();
+  cam.matrixWorld.decompose(camPos,tmpQ,new THREE.Vector3());
+  camFwd.set(0,0,-1).applyQuaternion(tmpQ);camFwd.y=0;
+  if(camFwd.lengthSq()<1e-4)camFwd.set(0,0,-1);camFwd.normalize();
+  camRight.set(-camFwd.z,0,camFwd.x);camReady=true;
+  if(model&&!locked){
+    // 가이드: 폰 앞 dist 지점, 수평 유지, 길이축은 화면 가로 방향 + yaw
+    model.position.copy(camPos).addScaledVector(camFwd,G.dist);model.position.y=camPos.y+G.h;
+    model.rotation.set(0,Math.atan2(-camRight.z,camRight.x)+G.yaw,0);
+  }
   rr.render(as,ac);
+});
+
+/* 고정: 지금 보이는 자리에 그대로 둔다 (수평 유지) */
+$('#lock').onclick=()=>{if(!model)return;locked=true;$('#ov').classList.add('locked');setHelp();pill('고정됨 · 걸어 다니며 확인하세요. 손가락으로 미세 조정')};
+$('#bRe').onclick=()=>{locked=false;$('#ov').classList.remove('locked');
+  // 현재 자리에서 이어서 맞추도록 가이드 값을 되돌려 계산
+  if(camReady&&model){const d=model.position.clone().sub(camPos);G.dist=Math.max(0.8,d.x*camFwd.x+d.z*camFwd.z);G.h=model.position.y-camPos.y;G.yaw=model.rotation.y-Math.atan2(-camRight.z,camRight.x)}
+  setHelp();pill('맞추기 단계',true)};
+$('#bFlip').onclick=()=>{if(!model)return;if(locked)model.rotation.y+=Math.PI;else G.yaw+=Math.PI;pill('끝 바꿈')};
+$('#bRoll').onclick=()=>{const before=halfH();doRoll();if(locked&&model)model.position.y+=halfH()-before};
+$('#bGhost').onclick=()=>{ghostI=(ghostI+1)%GHOST.length;for(const m of mainMats){m.opacity=GHOST[ghostI];m.visible=GHOST[ghostI]>0}pill(['본체 반투명','본체 진하게','윤곽선만'][ghostI])};
+$('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);pill(fine?'정밀 조정 켬 (5배 천천히)':'정밀 조정 끔')};
+$('#bHelp').onclick=()=>$('#help').classList.toggle('show');
+
+/* ---------- 터치 제스처 ---------- */
+const pts=new Map();let g0=null;
+const touch=$('#touch');
+function snap(){const a=[...pts.values()];if(a.length===1)return{n:1,x:a[0].x,y:a[0].y};
+  const[p,q]=a;return{n:2,x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(q.x-p.x,q.y-p.y),ang:Math.atan2(q.y-p.y,q.x-p.x)}}
+touch.addEventListener('pointerdown',e=>{touch.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g0=snap();$('#help').classList.remove('show')});
+const end=e=>{pts.delete(e.pointerId);g0=pts.size?snap():null};
+touch.addEventListener('pointerup',end);touch.addEventListener('pointercancel',end);
+touch.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)||!model)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const g=snap();if(!g0||g.n!==g0.n){g0=g;return}
+  const dx=g.x-g0.x,dy=g.y-g0.y,H=innerHeight,k=fine?0.2:1;
+  if(!locked){
+    if(g.n===1){G.yaw+=dx/innerWidth*Math.PI*k;G.h-=dy/H*2*k}
+    else{G.dist=Math.max(0.5,Math.min(30,G.dist*Math.pow(g0.d/g.d,k)))}
+  }else{
+    const d=Math.max(0.5,model.position.distanceTo(camPos));
+    if(g.n===1){const s=d*1.1/H*k;model.position.addScaledVector(camRight,dx*s).addScaledVector(camFwd,-dy*s)}
+    else{let da=g.ang-g0.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+      model.rotation.y-=da*k;model.position.y-=dy*d*1.1/H*k}
+  }
+  g0=g;
 });
 </script>
 </body>
