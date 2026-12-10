@@ -57,7 +57,7 @@ h1{font-size:26px;margin:4px 0}
 </head>
 <body>
 <section id="start">
-  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v27 · 12-09 14:30</span></h1>
+  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v28 · 12-09 15:40</span></h1>
   <p class="note">마크를 불러오고 <b>▶ 검사 시작</b>. 가까운 끝을 먼저 맞춰 고정하고, 반대쪽 끝으로 걸어가며 서서히 맞춥니다.</p>
   <div class="row">
     <input id="q" list="marks" placeholder="마크 입력 (예: MC1-8)" autocomplete="off">
@@ -69,7 +69,7 @@ h1{font-size:26px;margin:4px 0}
     <button class="btn ok" id="go" disabled style="font-size:18px;min-height:56px;flex:1 1 100%">▶ 검사 시작</button>
   </div>
   <p id="msg" class="note"></p>
-  <div class="row" style="margin:6px 0"><button class="btn" id="bTest">🧪 랜덤 1회 보기</button><button class="btn" id="bBatch">🧪 랜덤 10회</button><label class="note"><input type="checkbox" id="tHarsh" checked> 나쁜 환경</label><label class="note"><input type="checkbox" id="tMag" checked> 자동 회전/자석</label><label class="note"><input type="checkbox" id="tBias" checked> 폰 거리 오차 1.5%</label><label class="note"><input type="checkbox" id="tMulti" checked> 여러 방향(위·반대편·틈새)</label></div>
+  <div class="row" style="margin:6px 0"><button class="btn" id="bTest">🧪 랜덤 1회 보기</button><button class="btn" id="bBatch">🧪 랜덤 10회</button><label class="note"><input type="checkbox" id="tHarsh" checked> 나쁜 환경</label><label class="note"><input type="checkbox" id="tMag" checked> 자동 회전/자석</label><label class="note"><input type="checkbox" id="tBias" checked> 폰 거리 오차 1.5%</label><label class="note"><input type="checkbox" id="tMulti" checked> 여러 방향(위·반대편·틈새)</label><label class="note"><input type="checkbox" id="tImg" checked> 카메라 영상 끝단(기록만)</label></div>
   <div id="tHud" class="note" style="white-space:pre-line;font-family:monospace;font-size:12px"></div>
   <button class="btn" id="bDiag" disabled style="min-height:40px;font-size:14px">🧾 마지막 AR 진단 기록 저장</button>
   <canvas id="view3d" aria-label="3D 미리보기"></canvas>
@@ -276,7 +276,7 @@ const rr=new THREE.WebGLRenderer({antialias:true,alpha:true});rr.xr.enabled=true
 rr.domElement.style.display='none';document.body.appendChild(rr.domElement);
 const as=new THREE.Scene();const ac=new THREE.PerspectiveCamera();
 /* 조정 가능한 설정값 (시뮬레이션으로 찾은 값) */
-const P={huber:0.015,voxMin:0.02,voxMax:0.05,voxK:2,blend:0.7,clamp:0.05,learn:1,lb0:0.0011,lb1:0.22,dLim:2500,decay:15000,hEvery:3,thr2:0.18,iters:4,minCnt:2,vd:1,vk:1.2,vkY:3,endA:1,endN:5,endG:0.8,endBoth:2};
+const P={huber:0.015,voxMin:0.02,voxMax:0.05,voxK:2,blend:0.7,clamp:0.05,learn:1,lb0:0.0011,lb1:0.22,dLim:2500,decay:15000,hEvery:3,thr2:0.18,iters:4,minCnt:2,vd:1,vk:1.2,vkY:3,endA:1,endN:5,endG:0.8,endBoth:2,imgA:0,imgD:0.008,imgMin:8,imgMax:120,imgPr:2.2,imgW:6,imgG:0.5,imgFlip:0,imgCos:0.75,imgLog:1};
 window.__P=P;
 const LOG={snap:[],mag:[]};let stage=0,pinA=null,pinL=null,yawScanN=0,endFixN=0,s1Along=0,lenDiff=null;
 function pinW(){model.updateMatrixWorld(true);return model.localToWorld(pinL.clone())}let base=null;function setBase(){base={p:model.position.clone(),r:model.rotation.y}}
@@ -294,14 +294,14 @@ let camReady=false;
 let pillTimer=0;
 function pill(t,keep){const s=$('#pillT');s.textContent=t;s.classList.remove('fade');clearTimeout(pillTimer);pillTimer=setTimeout(()=>s.classList.add('fade'),keep?6000:2500)}
 const HELP_G='<b>① 가까운 끝 맞추기</b><br>노란 + 자리에 모델 시작 끝이 옵니다. 실물 끝(구멍·엔드플레이트)에 + 를 대고 거리(벌리기)·높이(두 손가락)·각도(한 손가락)를 맞춘 뒤 <b>① 이쪽 끝 고정</b>.<br><b>② 반대쪽 끝</b>: 걸어가며 한 손가락으로 돌려 맞추고(노란 점이 축), 끝이 앞뒤로 어긋나 있으면 <b>두 손가락 좌우</b>로 끝을 맞춘 뒤 <b>② 반대쪽 끝 고정</b>. 길이 위치는 양 끝 기준의 가운데로 잡습니다.<br>• 한 손가락 좌우: 회전 — <b>화면 가운데 노란 +</b>가 가리키는 모델 지점을 축으로 돕니다(먼저 한쪽 끝을 맞추고 + 를 그 끝에 둔 채 돌리세요)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤(거리)<br>겹치면 <b>여기 고정</b>.';
-const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br><b>🧲 자동 맞춤</b>(기본 켬): 고정하면 폰이 실물 표면을 계속 모아 지도를 만들고, 모델 전체(앞뒤·좌우·높이·각도)를 스스로 맞춥니다. 처음엔 넓게 찾고, 이후엔 조금씩 계속 보정. 부재를 따라 천천히 걸으며 끝단까지 비추면 길이방향도 맞습니다.<br><b>🔍 판정</b>: 켜 두면 비추는 동안 계속 부속마다 있음(초록)·없음(빨강)·애매(노랑)를 갱신합니다.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 좌우: 회전(노란 + 지점 기준)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>다시</b>: 맞추기 단계로';
+const HELP_L='<b>고정됨(잠금)</b> — 터치해도 움직이지 않습니다. 걸어 다니며 확인하세요.<br><b>② 고정 뒤 한 바퀴</b>: 반대편 · 위(폰을 들어 내려다보기) · 양 끝을 옆에서 1m 가까이 — 위쪽 작은 안내가 덜 본 방향을 알려 줍니다. 다 비추면 오차가 크게 줄어듭니다.<br><b>🧲 자동 맞춤</b>(기본 켬): 고정하면 폰이 실물 표면을 계속 모아 지도를 만들고, 모델 전체(앞뒤·좌우·높이·각도)를 스스로 맞춥니다. 처음엔 넓게 찾고, 이후엔 조금씩 계속 보정. 부재를 따라 천천히 걸으며 끝단까지 비추면 길이방향도 맞습니다.<br><b>🔍 판정</b>: 켜 두면 비추는 동안 계속 부속마다 있음(초록)·없음(빨강)·애매(노랑)를 갱신합니다.<br>미세 조정이 필요하면 <b>✋ 조정</b>을 켠 뒤:<br>• 한 손가락 좌우: 회전(노란 + 지점 기준)<br>• 두 손가락 끌기: 상하좌우 이동<br>• 두 손가락 벌리기/오므리기: 앞뒤<br>끝나면 <b>✋ 조정</b>을 다시 눌러 잠그세요.<br>• <b>다시</b>: 맞추기 단계로';
 const setHelp=()=>{$('#help').innerHTML=locked?HELP_L:HELP_G;$('#ov').classList.toggle('aim',!locked||fine)};
 
 $('#go').onclick=async()=>{
   testCleanup();$('#tHud').textContent='';
   const ov=$('#ov');
   const tries=[
-    {requiredFeatures:['local'],optionalFeatures:['dom-overlay','depth-sensing','anchors'],domOverlay:{root:ov},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}},
+    {requiredFeatures:['local'],optionalFeatures:['dom-overlay','depth-sensing','anchors','camera-access'],domOverlay:{root:ov},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}},
     {requiredFeatures:['local'],optionalFeatures:['dom-overlay','anchors'],domOverlay:{root:ov}},
     {requiredFeatures:['dom-overlay'],domOverlay:{root:ov}},
     {optionalFeatures:['dom-overlay'],domOverlay:{root:ov}},
@@ -326,7 +326,7 @@ $('#go').onclick=async()=>{
 function saveDiag(){ // 진단 기록 저장 (실제 깊이 점 + 모델 위치)
   try{const pts=[];for(const e of MAP.values())pts.push(Math.round(e[0]*1000),Math.round(e[1]*1000),Math.round(e[2]*1000),e[3]);
     model.updateMatrixWorld(true);
-    const o={ver:'v16',mark:markName,ua:navigator.userAgent,roll,locked,pose:{p:model.position.toArray(),q:model.quaternion.toArray()},noiseEst,magErr,snapFit,heavy,dtAvg,log:LOG,map:pts};
+    const o={ver:'v28',cam:{err:camErr,n:imgN,auto:imgAuto,last:window.__imgInfo||null,IE,has:!!glb},P,mark:markName,ua:navigator.userAgent,roll,locked,pose:{p:model.position.toArray(),q:model.quaternion.toArray()},noiseEst,magErr,snapFit,heavy,dtAvg,log:LOG,map:pts};
     lastDiag=new Blob([JSON.stringify(o)],{type:'application/json'});$('#bDiag').disabled=false}catch(e){}}
 let lastDiag=null;
 function endAR(){
@@ -371,7 +371,7 @@ rr.setAnimationLoop((t,frame)=>{
 
     }
     if(locked&&!editing&&vp&&session.depthUsage!==undefined){
-      if(magOn&&frameNo%(heavy?16:8)===0)magStep(frame,vp);
+      if(magOn&&frameNo%(heavy?16:8)===0){IMG=((P.imgA||P.imgLog)&&stage===2&&frameNo%(heavy?32:24)===0)?grabCam(frame,vp):null;magStep(frame,vp)}
       if(magOn&&stage===1&&performance.now()-swapLast>4000&&swapN<1){swapLast=performance.now();swapCheck()}
       if(auto&&performance.now()<altUntil&&performance.now()-altLast>4000){altLast=performance.now();altCheck()}
       if(chkOn&&frameNo%(heavy?12:6)===3){if(!scan)prepCheck();scanFrame(frame,ref,vp);updateCheck()}
@@ -381,6 +381,42 @@ rr.setAnimationLoop((t,frame)=>{
   }
   rr.render(as,ac);
 });
+
+
+/* ---------- 카메라 영상으로 끝단 맞추기 (깊이로는 길이방향이 잘 안 잡힘 → 영상의 끝 모서리 사용) ---------- */
+let IMG=null,glb=null,camFB=null,camBuf=null,camErr='',imgAuto=0,imgN=0;const IE={1:{r:0,w:0},'-1':{r:0,w:0}};
+function imgReset(){imgAuto=0;IE[1]={r:0,w:0};IE['-1']={r:0,w:0}}
+function mkImg(at,view){const Pm=new THREE.Matrix4().fromArray(view.projectionMatrix),Vm=new THREE.Matrix4().fromArray(view.transform.inverse.matrix),M=new THREE.Matrix4().multiplyMatrices(Pm,Vm),q=new THREE.Vector4();
+  return{at,uv:(p)=>{q.set(p.x,p.y,p.z,1).applyMatrix4(M);if(q.w<=0.05)return null;return[(q.x/q.w+1)/2,(1-q.y/q.w)/2]}}}
+function grabCam(frame,vp){ // WebXR camera-access: 이번 프레임 카메라 영상 → 흑백 (가로세로 1/2)
+  const view=vp.views[0];if(!view||!view.camera)return null;
+  try{const gl=rr.getContext();if(!glb)glb=new XRWebGLBinding(session,gl);const tex=glb.getCameraImage(view.camera);if(!tex)return null;
+    const w=view.camera.width,h=view.camera.height;if(!camFB)camFB=gl.createFramebuffer();const prev=gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,camFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    if(!camBuf||camBuf.length!==w*h*4)camBuf=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,camBuf);gl.bindFramebuffer(gl.FRAMEBUFFER,prev);
+    const W=w>>1,H=h>>1,g=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((2*y)*w+2*x)*4;g[y*W+x]=(camBuf[i]+camBuf[i+4]+camBuf[i+4*w]+camBuf[i+4*w+4]+(camBuf[i+1]+camBuf[i+5]+camBuf[i+4*w+1]+camBuf[i+4*w+5])*2)/(6*255)}
+    const at=(u,v)=>{if(u<0||u>=1||v<0||v>=1)return -1;const fx=u*W-0.5,fy=(P.imgFlip?v:1-v)*H-0.5,x0=Math.max(0,Math.min(W-2,Math.floor(fx))),y0=Math.max(0,Math.min(H-2,Math.floor(fy))),ax=fx-x0,ay=fy-y0;
+      const a=g[y0*W+x0],b=g[y0*W+x0+1],c=g[(y0+1)*W+x0],d=g[(y0+1)*W+x0+1];return (a*(1-ax)+b*ax)*(1-ay)+(c*(1-ax)+d*ax)*ay};
+    return mkImg(at,view)}catch(e){camErr=e.message||String(e);return null}}
+function imgAlong(I){ // 모델 끝 테두리 점을 길이방향으로 ±4cm 밀어 보며 영상 밝기 경계가 가장 센 자리 찾기 (양 끝 따로)
+  model.updateMatrixWorld(true);const ry=model.rotation.y,ax=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),c=model.position,L2=size.x/2;const{W,N}=modelWorld(1);
+  const out={},p=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),dl=P.imgD;
+  for(const k of[1,-1]){const R=[];{const ec=c.clone().addScaledVector(ax,k*L2).sub(camPos).normalize();if(Math.abs(ec.dot(ax))>P.imgCos)continue} // 끝을 정면에서 보면 길이방향 변화가 영상에 거의 안 나타남 → 옆에서 본 경우만
+    for(let i=0;i<W.length/3;i++){p.set(W[3*i],W[3*i+1],W[3*i+2]);const sx=p.clone().sub(c).dot(ax);if(k*sx<L2-0.012)continue;
+      const nx=N[3*i],ny=N[3*i+1],nz=N[3*i+2],nd=nx*(camPos.x-p.x)+ny*(camPos.y-p.y)+nz*(camPos.z-p.z);if(nd<=0&&Math.abs(nx*ax.x+nz*ax.z)<0.9)continue;
+      p.addScaledVector(ax,k*L2-sx); /* 끝면 위로 옮겨서 모든 점이 끝 모서리에 오게 */const uv=I.uv(p);if(!uv||uv[0]<0.03||uv[0]>0.97||uv[1]<0.03||uv[1]>0.97)continue;R.push(p.clone())}
+    if(R.length<P.imgMin)continue;const st=Math.max(1,Math.floor(R.length/P.imgMax)),S=[];for(let i=0;i<R.length;i+=st)S.push(R[i]);
+    const sc=[];for(let s=-0.04;s<=0.04001;s+=0.002){let t=0,n=0;for(const q of S){a.copy(q).addScaledVector(ax,s+dl);b.copy(q).addScaledVector(ax,s-dl);const ua=I.uv(a),ub=I.uv(b);if(!ua||!ub)continue;const ia=I.at(ua[0],ua[1]),ib=I.at(ub[0],ub[1]);if(ia<0||ib<0)continue;t+=Math.abs(ia-ib);n++}sc.push([s,n?t/n:0])}
+    (window.__imgProf=window.__imgProf||{})[k]=sc.map(x=>+x[1].toFixed(3));window.__imgProf['n'+k]=S.length;
+    const srt=sc.map(x=>x[1]).sort((x,y)=>x-y),med=srt[srt.length>>1];let bi=0;for(let i=1;i<sc.length;i++)if(sc[i][1]>sc[bi][1])bi=i;
+    if(bi===0||bi===sc.length-1||sc[bi][1]<med*P.imgPr||sc[bi][1]<0.03)continue;
+    const y0=sc[bi-1][1],y1=sc[bi][1],y2=sc[bi+1][1],dd=y0-2*y1+y2,off=dd<0?0.5*(y0-y2)/dd:0;out[k]=sc[bi][0]+off*0.002}
+  return out}
+function imgStep(I){ if(!I)return;const m=imgAlong(I);imgN++;window.__imgInfo=m;
+  for(const k of[1,-1])if(m[k]!==undefined){const e=IE[k];e.r=(e.r*e.w+m[k])/(e.w+1);e.w=Math.min(e.w+1,P.imgW)}
+  const A=IE[1],B=IE['-1'];let t=null;if(A.w>=2&&B.w>=2){if(Math.abs(A.r-B.r)>0.03)return;t=(A.r+B.r)/2}else if(A.w>=3)t=A.r;else if(B.w>=3)t=B.r;if(t===null)return;
+  let v=Math.max(-0.003,Math.min(0.003,t*P.imgG));if(Math.abs(imgAuto+v)>0.04)return;imgAuto+=v;A.r-=v;B.r-=v;
+  const ry=model.rotation.y;model.position.addScaledVector(new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),v)}
 
 /* ---------- 자석 맞춤: 폰 깊이 인식 점 → 모델 표면에 맞춤 (수평 회전 + 이동 + 높이) ---------- */
 let collect=null;
@@ -570,7 +606,7 @@ let covT=0,endSeen=0;function coverageHint(){ // 아직 덜 본 방향 안내 (�
   const el=document.getElementById('cov');if(!el)return;if(stage!==2){el.textContent='';return}const now=performance.now();if(now-covT<1000)return;covT=now;
   const ry=model.rotation.y,n=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)),e=window.__endInfo,need=[];let t=0,sp=0,sm=0,c=0;
   for(const q of MAP.values()){if(q[3]<P.minCnt||q[5]===undefined)continue;const l=Math.hypot(q[5],q[6],q[7])||1,y=q[6]/l,h=(q[5]*n.x+q[7]*n.z)/l;c++;if(y<-0.7)t++;if(h>0.3)sp++;if(h<-0.3)sm++}
-  if(!c)return;if(Math.min(sp,sm)<0.12*c)need.push('반대편');if(t<0.08*c)need.push('위(폰 높이 들기)');if(e&&e.ms.length>=2)endSeen=1;if(!endSeen)need.push('양 끝 마구리');
+  if(!c)return;if(Math.min(sp,sm)<0.12*c)need.push('반대편');if(t<0.08*c)need.push('위(폰 높이 들기)');if(e&&e.ms.length>=2)endSeen=1;if(!endSeen)need.push('양 끝을 옆에서 1m 가까이');
   el.textContent=need.length?'더 비추면 정확해짐: '+need.join(' · '):'여러 방향 확인됨 ✓'}
 function viewDir(){ // 지도 점들을 본 평균 방향(정규화 안 함: 여러 방향에서 보면 서로 상쇄되어 작아짐)
   let x=0,y=0,z=0,n=0;for(const e of MAP.values()){if(e[3]<P.minCnt||e[5]===undefined)continue;const l=Math.hypot(e[5],e[6],e[7])||1;x+=e[5]/l;y+=e[6]/l;z+=e[7]/l;n++}
@@ -812,7 +848,8 @@ function magStep(frame,vp){
     if(P.vd){const v=viewDir();model.position.addScaledVector(n,P.vk*m*v.dot(n));model.position.y+=P.vkY*m*v.y} // 본 방향 쪽으로 쏠리는 경향 보정: 반대편·위에서도 보면 자동으로 줄어듦
     else{const sg=Math.sign(n.dot(camPos.clone().sub(model.position)))||1;model.position.addScaledVector(n,-sg*m)}}
   coverageHint();
-  if(P.endA){const e=alongEnd(D);if(e){const ry=model.rotation.y,ax=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));endAuto+=e.v;model.position.addScaledVector(ax,e.v)}}
+  if(stage===2&&IMG){if(P.imgA)imgStep(IMG);else if(P.imgLog){const m=imgAlong(IMG);window.__imgInfo=m;imgN++;(LOG.img=LOG.img||[]).push([+(performance.now()/1000).toFixed(1),m[1]??null,m[-1]??null]);if(LOG.img.length>300)LOG.img.shift()}}
+  if(P.endA&&!(P.imgA&&IMG)){const e=alongEnd(D);if(e){const ry=model.rotation.y,ax=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));endAuto+=e.v;model.position.addScaledVector(ax,e.v)}}
   const a=P.blend,dp=model.position.clone().sub(pc).multiplyScalar(a);const L=dp.length();if(L>P.clamp)dp.multiplyScalar(P.clamp/L);
   let dr=(model.rotation.y-rc)*a;dr=Math.max(-0.0105,Math.min(0.0105,dr));
   model.position.copy(pc).add(dp);model.rotation.y=rc+dr;magErr=r.err;
@@ -888,7 +925,7 @@ function finishTwoEnds(){
   let dirSign=1;if(pinL){model.updateMatrixWorld(true);const pw=model.localToWorld(pinL.clone());dirSign=(model.position.clone().sub(pw).dot(ax)>=0)?1:-1}
   if(Math.abs(s1Along)>0.0005){model.position.addScaledVector(ax,window.__noAvg?-s1Along:-s1Along/2);lenDiff=s1Along*dirSign}else lenDiff=0;
   const r=s1Along;s1Along=0;return r}
-function setStage(n){stage=n;endAuto=0;endSeen=0;{const c=document.getElementById('cov');if(c)c.textContent=''}HIST.length=0;stable=false;stableSaid=false;const st=document.getElementById('step');if(st)st.textContent=['1/3 · 가까운 끝을 + 에 맞추기','2/3 · 반대쪽 끝으로 가서 맞추기','3/3 · 자동 보정 중 · 부재를 한 바퀴 돌며 비추기'][n];const b=$('#lock');b.textContent=n===0?'① 이쪽 끝 고정':'② 반대쪽 끝 고정';$('#ov').classList.toggle('done',n===2);setHelp()}
+function setStage(n){stage=n;imgReset();endAuto=0;endSeen=0;{const c=document.getElementById('cov');if(c)c.textContent=''}HIST.length=0;stable=false;stableSaid=false;const st=document.getElementById('step');if(st)st.textContent=['1/3 · 가까운 끝을 + 에 맞추기','2/3 · 반대쪽 끝으로 가서 맞추기','3/3 · 자동 보정 중 · 부재를 한 바퀴 돌며 비추기'][n];const b=$('#lock');b.textContent=n===0?'① 이쪽 끝 고정':'② 반대쪽 끝 고정';$('#ov').classList.toggle('done',n===2);setHelp()}
 $('#lock').onclick=()=>{if(!model)return;
   if(stage===0){ // 한쪽 끝을 핀으로 고정 → 그 점을 축으로만 돌아감
     pinA=getPivot();model.updateMatrixWorld(true);pinL=model.worldToLocal(pinA.clone());pvMark.position.copy(pinA);pvMark.scale.setScalar(2);pvMark.visible=true;
@@ -978,9 +1015,21 @@ function makeScene(harsh,ideal){
     const bx=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.7,0.4),new THREE.MeshBasicMaterial({color:0x7a6a50}));bx.position.copy(sc.pos).addScaledVector(sc.axR,R(-0.8,0.8)*L2).addScaledVector(sc.nR,halfW+R(0.4,0.9));bx.position.y=0.85;sc.objs.push(bx);sc.targets.push(bx)}
   for(const o of sc.objs)o.updateMatrixWorld(true);
   sc.cam=new THREE.PerspectiveCamera(62,0.46,0.05,30);
+  // 가상 카메라 영상용 밝기 (거친 환경: 녹슨 부재·바닥·배경의 대비가 낮을 수 있음)
+  sc.img=window.__img!=null?window.__img:(document.getElementById('tImg')?document.getElementById('tImg').checked:true);
+  const h2=harsh;sc.objs[0].userData.simC=h2?R(0.3,0.65):0.55;sc.objs[1].userData.simC=h2?R(0.2,0.5):0.3;for(let i=2;i<sc.objs.length;i++)sc.objs[i].userData.simC=h2?R(0.2,0.7):0.4;
+  sc.bg=h2?R(0.3,0.8):0.75;sc.light=new THREE.Vector3(R(-1,1),R(0.5,1.5),R(-1,1)).normalize();
   return sc;
 }
+function simImg(sc){ // 가상 카메라 영상: 물체별 밝기 + 면 방향 음영 + 잡음 (해상도 540 x 1170 화소)
+  const cam=sc.cam,rc=new THREE.Raycaster(),L=sc.light,PW=540,PH=1170,nv=new THREE.Vector3();
+  const at=(u,v)=>{if(u<0||u>=1||v<0||v>=1)return -1;const x=(Math.floor(u*PW)+0.5)/PW,y=(Math.floor(v*PH)+0.5)/PH;rc.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),cam);const h=rc.intersectObjects(sc.objs,true).find(x=>x.face&&x.object.visible&&x.object.isMesh);
+    let g=sc.bg;if(h){const o=h.object;let base=o.userData.simC;if(base===undefined){let q=o;while(q&&q.userData.simC===undefined)q=q.parent;base=q?q.userData.simC:0.4}
+      nv.copy(h.face.normal).transformDirection(o.matrixWorld);g=base*(0.55+0.45*Math.max(0,nv.dot(L)))}
+    return g+(sc.harsh?0.04:0.01)*Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.283*Math.random())};
+  cam.updateMatrixWorld(true);return mkImg(at,{projectionMatrix:cam.projectionMatrix.elements,transform:{inverse:{matrix:cam.matrixWorldInverse.elements}}})}
 function depthFrame(sc,W,Hh){
+  if(sc.img&&!(window.__T&&window.__T.noImg))IMG=simImg(sc);
   if(sc.ideal){ // 이상적 센서: 요청한 좌표마다 정확한 깊이 (테스트 자체 오차 제거용)
     const cam=sc.cam;cam.updateMatrixWorld(true);const fw=new THREE.Vector3();cam.getWorldDirection(fw);const rc2=new THREE.Raycaster();
     const view={projectionMatrix:cam.projectionMatrix.elements,transform:{matrix:cam.matrixWorld.elements,inverse:{matrix:cam.matrixWorldInverse.elements}}};
@@ -1020,7 +1069,7 @@ function trialSteps(sc,useMag,hud){
     model.updateMatrixWorld(true);const ry=model.rotation.y,ax=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));const pw=model.localToWorld(pinL.clone());const dirS=(model.position.clone().sub(pw).dot(ax)>=0)?1:-1;
     const mFar=model.position.clone().addScaledVector(ax,dirS*L2);const need=far.clone().sub(mFar).dot(ax)+sc.err.a2;model.position.addScaledVector(ax,need);s1Along+=need;
     res.lenTrue=sc.dL;finishTwoEnds();res.lenEst=lenDiff;
-    stage=2;endSeen=0;endAuto=0;pinL=null;setBase();chkOn=true;scan=null;res.flipEnd=isFlipped();hud&&hud('4) 반대쪽 끝 맞추고 [② 반대쪽 끝 고정] · 길이차 추정 '+(lenDiff*1000).toFixed(0)+'mm (실제 '+(sc.dL*1000).toFixed(0)+'mm)')}});
+    stage=2;imgReset();endSeen=0;endAuto=0;pinL=null;setBase();chkOn=true;scan=null;res.flipEnd=isFlipped();hud&&hud('4) 반대쪽 끝 맞추고 [② 반대쪽 끝 고정] · 길이차 추정 '+(lenDiff*1000).toFixed(0)+'mm (실제 '+(sc.dL*1000).toFixed(0)+'mm)')}});
   const NB=(window.__NB||12);for(let k=0;k<NB;k++)steps.push({n:1,f:()=>{camAt(0.95-0.9*k/(NB-1),true);const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];
     if(magOn)magStep(fr,vp);if(!scan)prepCheck();scanFrame(fr,null,vp);updateCheck();hud&&hud(`5) 되돌아오며 부속 판정 ${k+1}/${NB}`)}});
   if(sc.multi){ // 여러 방향에서 보기: 위에서 내려다보기(폰을 들어 올림) → 반대편으로 돌아가 걷기 → 틈새(부재 아래 비스듬히)
@@ -1028,6 +1077,8 @@ function trialSteps(sc,useMag,hud){
       sc.cam.lookAt(p.clone().addScaledVector(dirNF,0.3).setY(sc.pos.y));camPos.copy(sc.cam.position);const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];if(magOn)magStep(fr,vp);hud&&hud(`6) 위에서 내려다보기 ${k+1}/${NT}`)}});
     for(const sgn of[1,-1])for(let k=0;k<4;k++)steps.push({n:1,f:()=>{const e=sgn>0?far:near,o=sgn>0?dirNF:dirNF.clone().negate();sc.cam.position.copy(e).addScaledVector(o,1.0+0.1*k).addScaledVector(sc.nR,(k%2?1:-1)*0.4);sc.cam.position.y=sc.camH;
       sc.cam.lookAt(e.clone().setY(sc.pos.y));camPos.copy(sc.cam.position);const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];if(magOn)magStep(fr,vp);hud&&hud(`6b) ${sgn>0?'먼':'가까운'} 끝 마구리 비추기 ${k+1}/4`)}});
+    for(const sgn of[1,-1])for(let k=0;k<3;k++)steps.push({n:1,f:()=>{const e=sgn>0?far:near;sc.cam.position.copy(e).addScaledVector(dirNF,-sgn*(0.25+0.1*k)).addScaledVector(sc.nR,halfW+1.1+0.1*k);sc.cam.position.y=sc.camH;
+      sc.cam.lookAt(e.clone().setY(sc.pos.y));camPos.copy(sc.cam.position);const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];if(magOn)magStep(fr,vp);hud&&hud(`6c) ${sgn>0?'먼':'가까운'} 끝 옆에서 가까이 ${k+1}/3`)}});
     const NO=10;for(let k=0;k<NO;k++)steps.push({n:1,f:()=>{const p=near.clone().lerp(far,0.1+0.8*k/(NO-1));sc.cam.position.copy(p).addScaledVector(sc.nR,-(halfW+sc.dist));sc.cam.position.y=sc.camH;
       sc.cam.lookAt(p.clone().addScaledVector(dirNF,0.3).setY(sc.pos.y));camPos.copy(sc.cam.position);const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];if(magOn)magStep(fr,vp);hud&&hud(`7) 반대편에서 걷기 ${k+1}/${NO}`)}});
     const NG=6;for(let k=0;k<NG;k++)steps.push({n:1,f:()=>{const p=near.clone().lerp(far,0.2+0.6*k/(NG-1));sc.cam.position.copy(p).addScaledVector(sc.nR,-(halfW+0.9));sc.cam.position.y=Math.max(0.35,sc.pos.y-(roll%2?size.z:size.y)/2+0.1);
@@ -1084,7 +1135,7 @@ async function runBatch(n){ // 랜덤 n회 일괄 (화면 재생 없이 계산�
     rows.map((x,i)=>`#${i+1} ${x.sc}\n   ${scoreText(x.r).replace('\n','\n   ')}`).join('\n');
 }
 $('#bTest').onclick=runTest;$('#bBatch').onclick=()=>runBatch(10);
-window.__ar={makeScene,depthFrame,attHits,mapAdd,trialSteps,get SAMPA(){return SAMPA},runBatch,runTest,setPin(p){locked=true;stage=1;model.updateMatrixWorld(true);pinL=model.worldToLocal(p.clone())},pinW,get magErr(){return magErr},get heavy(){return heavy},get scanBad(){return scan&&scan.bad},get noiseEst(){return noiseEst},snapTry,get snapFit(){return snapFit},altCheck,recheck,get CANDS(){return CANDS},setCam(p){camPos.copy(p)},boxPts,fit,coarseAuto,setRoll(r){roll=r;rollG.rotation.x=r*Math.PI/2},depthPts,doRoll,tryAuto,mapAddRaw,get locked(){return locked},get lockScore(){return lockScore},get roll(){return roll},setAuto(){auto=true;coarseDone=true},THREE,magStep,MAP,coarse,reg4,mapPts,get coarseDone(){return coarseDone},prepCheck,updateCheck,tally,startScan,scanFrame,finishScan,get PIECES(){return PIECES},get scan(){return scan},icp,get model(){return model},get S(){return SAMP},get rollG(){return rollG},get inner(){return inner}};
+window.__ar={THREE,modelWorld,get size(){return size},makeScene,depthFrame,attHits,mapAdd,trialSteps,get SAMPA(){return SAMPA},runBatch,runTest,setPin(p){locked=true;stage=1;model.updateMatrixWorld(true);pinL=model.worldToLocal(p.clone())},pinW,get magErr(){return magErr},get heavy(){return heavy},get scanBad(){return scan&&scan.bad},get noiseEst(){return noiseEst},snapTry,get snapFit(){return snapFit},altCheck,recheck,get CANDS(){return CANDS},setCam(p){camPos.copy(p)},boxPts,fit,coarseAuto,setRoll(r){roll=r;rollG.rotation.x=r*Math.PI/2},depthPts,doRoll,tryAuto,mapAddRaw,get locked(){return locked},get lockScore(){return lockScore},get roll(){return roll},setAuto(){auto=true;coarseDone=true},THREE,magStep,MAP,coarse,reg4,mapPts,get coarseDone(){return coarseDone},prepCheck,updateCheck,tally,startScan,scanFrame,finishScan,get PIECES(){return PIECES},get scan(){return scan},icp,get model(){return model},get S(){return SAMP},get rollG(){return rollG},get inner(){return inner}};
 </script>
 </body>
 </html>
