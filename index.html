@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>부재 AR 대조</title>
 <style>
+:root{--sat:max(env(safe-area-inset-top),36px)} /* AR 화면에서는 폰 상태줄 높이가 0으로 와서 직접 띄움 */
 :root{--bg:#121417;--card:#1d2025;--ink:#f1f0ec;--mute:#a7abb1;--pri:#c8453b;--ok:#3fb36b;--line:#33373e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -29,22 +30,22 @@ h1{font-size:26px;margin:4px 0}
 #ov{display:none;position:fixed;inset:0}
 #ov.on{display:block}
 #touch{position:absolute;inset:0;touch-action:none}
-#pill{position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:6px;right:6px;display:flex;justify-content:center;pointer-events:none}
+#pill{position:absolute;top:calc(var(--sat) + 58px);left:6px;right:6px;display:flex;justify-content:center;pointer-events:none}
 #pill span{background:#0008;color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;max-width:92%;text-align:center;transition:opacity .5s}
 #pill span.fade{opacity:0}
 #pill span:empty{display:none}
-#stat{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:6px;background:#0007;color:#fff;font-size:11px;line-height:1.3;padding:3px 8px;border-radius:8px;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat{position:absolute;top:calc(var(--sat) + 6px);left:6px;background:#0007;color:#fff;font-size:11px;line-height:1.3;padding:3px 8px;border-radius:8px;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stat b{color:#7CFC9A;font-weight:700}#stat i{color:#ff8a80;font-style:normal;font-weight:700}#stat u{color:#ffd166;text-decoration:none;font-weight:700}
 #bar{position:absolute;left:0;right:0;bottom:0;padding:6px 6px calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;gap:4px;pointer-events:none}
 #bar button{pointer-events:auto;width:46px;height:54px;padding:0;border-radius:16px;border:0;background:#000a;color:#fff;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 #bar button b{font-size:19px;font-weight:600}
 #bar button.on{background:#c8453bdd}
 #lock{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 74px);transform:translateX(-50%);min-height:60px;min-width:220px;padding:0 26px;border-radius:999px;border:0;background:var(--ok);color:#fff;font-weight:800;font-size:19px;box-shadow:0 2px 12px #000a}
-#cov{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);background:#0008;color:#9fe;font-size:12px;padding:3px 10px;border-radius:999px;white-space:nowrap;pointer-events:none}#cov:empty{display:none}
-#step{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 30px);transform:translateX(-50%);background:#000a;color:#ffd166;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+#cov{position:absolute;left:50%;top:calc(var(--sat) + 56px);transform:translateX(-50%);background:#0008;color:#9fe;font-size:12px;padding:3px 10px;border-radius:999px;white-space:nowrap;pointer-events:none}#cov:empty{display:none}
+#step{position:absolute;left:50%;top:calc(var(--sat) + 30px);transform:translateX(-50%);background:#000a;color:#ffd166;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
 #ov.locked.done #lock{display:none}
 #ov:not(.locked) .lk{display:none}
-#help{position:absolute;left:6px;max-width:80vw;top:calc(env(safe-area-inset-top) + 30px);max-height:46vh;overflow:auto;background:#000b;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;display:none}
+#help{position:absolute;left:6px;max-width:80vw;top:calc(var(--sat) + 30px);max-height:46vh;overflow:auto;background:#000b;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;display:none}
 #help.show{display:block}
 #cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#ffd166;box-shadow:0 0 2px #000}
@@ -57,7 +58,7 @@ h1{font-size:26px;margin:4px 0}
 </head>
 <body>
 <section id="start">
-  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v28 · 12-09 15:40</span></h1>
+  <h1>부재 AR 대조 <span class="note" style="font-size:13px;font-weight:400">v29 · 12-10 13:45</span></h1>
   <p class="note">마크를 불러오고 <b>▶ 검사 시작</b>. 가까운 끝을 먼저 맞춰 고정하고, 반대쪽 끝으로 걸어가며 서서히 맞춥니다.</p>
   <div class="row">
     <input id="q" list="marks" placeholder="마크 입력 (예: MC1-8)" autocomplete="off">
@@ -941,7 +942,10 @@ $('#bRe').onclick=()=>{pinA=null;pinL=null;pvMark.visible=false;pvMark.scale.set
   // 현재 자리에서 이어서 맞추도록 가이드 값을 되돌려 계산
   if(camReady&&model)syncG();
   setHelp();pill('맞추기 단계',true)};
-$('#bFlip').onclick=()=>{if(!model)return;if(locked){const pw=stage===1&&pinL?pinW():null;model.rotation.y+=Math.PI;if(pw){model.updateMatrixWorld(true);pinL=model.worldToLocal(pw.clone())}adjustDone()}else G.yaw+=Math.PI;pill('끝 바꿈')};
+function flipEnds(mirror){ // 끝 바꾸기: 보이는 면은 그대로 두고 앞뒤 끝만 뒤집기 (수직축 180° + 길이축 180° = 옆으로 누운 축 180°)
+  if(!model)return;const doR=()=>{if(mirror&&rollG){roll=(roll+2)%4;rollG.rotation.x=roll*Math.PI/2}};
+  if(locked){const pw=stage===1&&pinL?pinW():null;model.rotation.y+=Math.PI;doR();if(pw){model.updateMatrixWorld(true);pinL=model.worldToLocal(pw.clone())}adjustDone()}else{G.yaw+=Math.PI;doR()}}
+$('#bFlip').onclick=()=>{flipEnds(true);pill('끝 뒤집음 (보이는 면 유지) · 위아래가 반대면 굴리기 두 번')};
 $('#bRoll').onclick=()=>{const before=halfH();doRoll();if(locked&&model){model.position.y+=halfH()-before;adjustDone()}};
 $('#bGhost').onclick=()=>{ghostI=(ghostI+1)%MODES.length;applyMode();pill(MODES[ghostI][2])};
 $('#bFine').onclick=()=>{fine=!fine;$('#bFine').classList.toggle('on',fine);$('#ov').classList.toggle('aim',!locked||fine);pill(fine?'조정 켬 · 손가락으로 천천히 미세 이동 (끝나면 다시 눌러 잠금)':'잠금 · 터치해도 움직이지 않습니다',fine)};
@@ -1063,7 +1067,7 @@ function trialSteps(sc,useMag,hud){
     const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];if(magOn){magStep(fr,vp);magStep(fr,vp)}hud&&hud(`3) ① 끝에서 끝판 비추기 ${k+1}/4`)}});
   const NW=14;for(let k=0;k<NW;k++)steps.push({n:1,f:()=>{camAt(0.05+0.9*k/(NW-1));const[fr,vp]=depthFrame(sc,56,100);sc.last=[fr,vp];
     if(magOn){magStep(fr,vp);magStep(fr,vp)}
-    if(k===3&&isFlipped()){$('#bFlip').onclick();res.userFlip=true}
+    if(k===3&&isFlipped()){flipEnds(false);res.userFlip=true}
     hud&&hud(`3) 반대쪽 끝으로 걸어감 ${k+1}/${NW}${res.userFlip?' · 사람이 부속 안 맞는 걸 보고 [⇄ 끝] 누름':''}`)}});
   steps.push({n:1,f:()=>{ // 사람: 반대쪽 끝을 눈으로 보고 두 손가락 좌우로 끝 위치 맞춤(±1cm 오차)
     model.updateMatrixWorld(true);const ry=model.rotation.y,ax=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));const pw=model.localToWorld(pinL.clone());const dirS=(model.position.clone().sub(pw).dot(ax)>=0)?1:-1;
