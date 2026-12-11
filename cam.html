@@ -1,92 +1,122 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>부재 촬영 (자동 장면 담기)</title>
+<title>부재 촬영</title>
 <style>
-:root{--ok:#2fae62;--acc:#f2b705}
+:root{--ok:#2fae62;--acc:#f2b705;--ng:#ff6b6b}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 system-ui,"Noto Sans KR",sans-serif;overflow:hidden}
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-#top{position:fixed;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),10px) 12px 8px;background:linear-gradient(#000c,#0000);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#top{position:fixed;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),10px) 12px 8px;background:linear-gradient(#000d,#0000);display:flex;justify-content:space-between;align-items:center;gap:8px}
 #cnt{font-size:22px;font-weight:800}
-#st{font-size:13px;opacity:.85;text-align:right}
-#meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 44px);height:6px;border-radius:9px;background:#fff3;overflow:hidden}
+#st{font-size:14px;font-weight:700;text-align:right}
+#meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 44px);height:8px;border-radius:9px;background:#fff3;overflow:hidden}
 #meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#log{position:fixed;left:8px;right:8px;top:calc(max(env(safe-area-inset-top),10px) + 60px);max-height:34vh;overflow:auto;background:#000b;border-radius:10px;padding:6px 8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;display:none}
+#log.on{display:block}
+#log .e{color:var(--ng)}#log .o{color:#7CFC9A}
 #strip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);display:flex;gap:4px;overflow-x:auto;padding:0 8px}
 #strip img{height:58px;border-radius:6px;border:2px solid #fff8;flex:none}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;background:linear-gradient(#0000,#000c)}
-#bar button{flex:1;min-height:64px;border-radius:16px;border:0;font:inherit;font-weight:800;font-size:18px;color:#fff;background:#ffffff26}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 8px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:6px;background:linear-gradient(#0000,#000d)}
+#bar button{flex:1;min-height:64px;border-radius:16px;border:0;font:inherit;font-weight:800;font-size:17px;color:#fff;background:#ffffff26}
 #go.on{background:#c8453b}
-#cp{background:var(--ok)!important}
-#cp:disabled{opacity:.4}
-#msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#000c;padding:12px 16px;border-radius:14px;max-width:86vw;text-align:center;display:none}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#15181c}
-#start button{min-height:64px;padding:0 28px;border-radius:16px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:20px;font-weight:800}
-#start p{opacity:.8;max-width:420px}
+#done{background:var(--ok)!important}#done:disabled{opacity:.4}
+#lg{flex:0 0 64px!important;font-size:22px!important}
+#start,#out{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#15181c;overflow:auto}
+#out{display:none;justify-content:flex-start}
+#start button,#out button{min-height:60px;padding:0 24px;border-radius:16px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:19px;font-weight:800}
+#out img{max-width:100%;border-radius:8px;border:2px solid #fff4}
+#out p{margin:4px 0;max-width:520px}
+.big{font-size:20px;font-weight:800;color:var(--acc)}
 </style></head><body>
 <video id="v" playsinline muted autoplay></video>
 <div id="top"><div id="cnt">0장</div><div id="st">대기</div></div>
 <div id="meter"><i id="mi"></i></div>
+<pre id="log"></pre>
 <div id="strip"></div>
-<div id="bar"><button id="go">▶ 담기 시작</button><button id="cp" disabled>복사</button><button id="cl">지우기</button></div>
-<div id="msg"></div>
+<div id="bar"><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
+
 <div id="start">
   <h2 style="margin:0">부재 촬영</h2>
-  <p>부재를 따라 천천히 걸으면 흔들리지 않은 장면만 자동으로 담습니다. 갤러리에 저장하지 않습니다.<br>다 찍으면 [복사] → Claude의 부재 확인 페이지에서 [붙여넣기].</p>
+  <p>1. 시작할 때 <b>마킹(JMP3 ○○○)을 2초</b> 비추세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요.<br>3. [✔ 완료] → 합쳐진 사진을 <b>길게 눌러 저장</b> → Claude 채팅에 보내기.</p>
   <button id="open">카메라 켜기</button>
+  <p id="env" style="opacity:.7;font-size:13px"></p>
   <p id="err" style="color:#ff8a80"></p>
+</div>
+
+<div id="out">
+  <p class="big">아래 사진을 길게 눌러 [이미지 저장]</p>
+  <p>저장한 사진을 Claude 채팅에 보내면 IFC 모델과 맞춰 판정합니다.</p>
+  <img id="sheet" alt="합쳐진 촬영 사진">
+  <p id="outInfo" style="opacity:.75;font-size:13px"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="dl">파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
 </div>
 <script>
 {
 const $=s=>document.querySelector(s);
-const MAX=12,GAP=1500,LONG=960;      // 최대 장수, 장면 사이 최소 간격(ms), 긴 변 픽셀
-let stream=null,run=false,frames=[],lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0;
+const MAX=12,GAP=1200,LONG=960;
+let stream=null,run=false,frames=[],lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
-const msg=(t,ms=1800)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',ms)};
+/* 단계 기록: 무엇이 됐고 무엇이 막혔는지 그대로 남김 (📋 버튼으로 보기) */
+const ts=()=>{const d=new Date();return d.toTimeString().slice(0,8)};
+function log(t,k){const L=$('#log'),s=document.createElement('span');if(k)s.className=k;s.textContent=`[${ts()}] ${t}\n`;L.append(s);L.scrollTop=L.scrollHeight;if(k==='e')L.classList.add('on')}
+$('#lg').onclick=()=>$('#log').classList.toggle('on');
+const ua=navigator.userAgent,br=/KAKAOTALK/i.test(ua)?'카카오톡 브라우저':/SamsungBrowser/.test(ua)?'삼성 인터넷':/Chrome\//.test(ua)?'크롬':'기타 브라우저';
+$('#env').textContent=`${br} · ${location.protocol==='https:'?'https':'⚠ https 아님'} · 카메라 기능 ${navigator.mediaDevices?.getUserMedia?'있음':'없음'}`;
+log(`시작 · ${br} · ${location.protocol}`);
 $('#open').onclick=async()=>{
+  log('카메라 권한 요청');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    v.srcObject=stream;await v.play();$('#start').style.display='none';
+    v.srcObject=stream;await v.play();
     const s=Math.min(1,LONG/Math.max(v.videoWidth,v.videoHeight));cw=Math.round(v.videoWidth*s);ch=Math.round(v.videoHeight*s);cv.width=cw;cv.height=ch;
-  }catch(e){$('#err').textContent='카메라를 켤 수 없습니다: '+(e.message||e)+' (https 주소의 크롬에서 열고 카메라 권한을 허용하세요)'}
+    $('#start').style.display='none';log(`카메라 켜짐 ${v.videoWidth}×${v.videoHeight} → 저장 크기 ${cw}×${ch}`,'o');
+  }catch(e){const m=`카메라 실패: ${e.name||''} ${e.message||e}`;$('#err').textContent=m+(br==='카카오톡 브라우저'?' · 카카오톡에서 안 되면 오른쪽 위 ⋮ → 다른 브라우저로 열기':'');log(m,'e')}
 };
 function sharp(){const w=cw>>1,h=ch>>1,d=g.getImageData(cw>>2,ch>>2,w,h).data;let s=0,n=0;
   for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,l=d[i]+d[i+1]+d[i+2];s+=Math.abs(l-(d[i+4]+d[i+5]+d[i+6]))+Math.abs(l-(d[i+w*4]+d[i+w*4+1]+d[i+w*4+2]));n++}return s/n}
 function thumb(){sg.drawImage(cv,0,0,64,36);const d=sg.getImageData(0,0,64,36).data,o=new Float32Array(2304);for(let i=0;i<2304;i++)o[i]=(d[4*i]+d[4*i+1]+d[4*i+2])/3;return o}
+let skipB=0,skipD=0;
 function tick(){
   if(!run||!stream)return;
-  g.drawImage(v,0,0,cw,ch);const s=sharp();sharpAvg=sharpAvg?sharpAvg*0.9+s*0.1:s;
-  const steady=s>=sharpAvg*0.95;$('#mi').style.width=Math.min(100,s/(sharpAvg*1.3||1)*100)+'%';
-  const now=performance.now();
-  if(steady&&now-lastT>GAP){const th=thumb();let df=99;
-    if(lastTh){df=0;for(let i=0;i<th.length;i++)df+=Math.abs(th[i]-lastTh[i]);df/=th.length}
-    if(df>=10){cv.toBlob(b=>{frames.push(b);const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
-        $('#cnt').textContent=frames.length+'장';$('#cp').disabled=false;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
-        if(frames.length>=MAX){stop();msg(MAX+'장 다 담았습니다. [복사]를 누르세요',2500)}},'image/jpeg',0.85);
-      lastT=now;lastTh=th;$('#st').textContent='담음'}else $('#st').textContent='비슷한 장면 · 이동하세요'}
-  else $('#st').textContent=steady?'다음 장면 기다림':'흔들림 · 천천히';
+  try{g.drawImage(v,0,0,cw,ch)}catch(e){log('화면 읽기 실패: '+e.message,'e');return}
+  const s=sharp();sharpAvg=sharpAvg?sharpAvg*0.9+s*0.1:s;const steady=s>=sharpAvg*0.95;
+  $('#mi').style.width=Math.min(100,s/(sharpAvg*1.3||1)*100)+'%';
+  const now=performance.now();if(now-lastT<GAP){$('#st').textContent='다음 장면 준비';return}
+  if(!steady){skipB++;$('#st').textContent='흔들림 · 천천히';return}
+  const th=thumb();let df=99;if(lastTh){df=0;for(let i=0;i<th.length;i++)df+=Math.abs(th[i]-lastTh[i]);df/=th.length}
+  if(df<10){skipD++;$('#st').textContent='비슷한 장면 · 이동하세요';return}
+  const sec=((now-t0)/1000).toFixed(1),no=frames.length+1;
+  cv.toBlob(b=>{if(!b){log('장면 저장 실패','e');return}frames.push({b,sec});const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
+    $('#cnt').textContent=frames.length+'장';$('#done').disabled=false;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+    log(`담음 #${no} (${sec}초) 선명도 ${s.toFixed(0)}/평균 ${sharpAvg.toFixed(0)} 변화 ${df===99?'-':df.toFixed(0)} · ${(b.size/1024|0)}KB`,'o');
+    if(frames.length>=MAX){stop();log(MAX+'장 다 담음 → [✔ 완료]')}},'image/jpeg',0.85);
+  lastT=now;lastTh=th;$('#st').textContent='담음 ✓';
 }
-function start(){if(!stream)return;run=true;$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,350)}
-function stop(){run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속 담기';$('#st').textContent='멈춤'}
+function start(){if(!stream)return;run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);log('담기 시작')}
+function stop(){if(!run)return;run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속';$('#st').textContent='멈춤';log(`멈춤 · 지금까지 ${frames.length}장 (흔들림 ${skipB}회 · 비슷함 ${skipD}회 건너뜀)`)}
 $('#go').onclick=()=>run?stop():start();
-$('#cl').onclick=()=>{stop();frames=[];lastTh=null;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#cp').disabled=true;$('#go').textContent='▶ 담기 시작'};
-/* 여러 장을 한 장의 PNG로 합침. 맨 위 1줄 픽셀에 장수·칸 크기를 적어 두면 부재 확인 페이지가 다시 나눠서 판정한다 */
-async function sheet(){
-  const bm=await Promise.all(frames.map(b=>createImageBitmap(b)));const cols=2,rows=Math.ceil(bm.length/cols);
-  const c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
-  bm.forEach((b,i)=>x.drawImage(b,(i%cols)*cw,1+Math.floor(i/cols)*ch,cw,ch));
-  const id=x.createImageData(4,1),p=[[83,84,76],[bm.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
+$('#cl').onclick=()=>{stop();frames=[];lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
+/* 합친 사진: 2열 격자, 칸마다 번호·촬영 시점. 맨 위 1줄 픽셀에 장수·칸 크기(부재 확인 페이지가 다시 나눌 때 씀) */
+async function makeSheet(){
+  const cols=2,rows=Math.ceil(frames.length/cols),c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<frames.length;i++){const im=new Image();im.src=URL.createObjectURL(frames[i].b);await im.decode();
+    const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);
+    x.fillStyle='#000a';x.fillRect(X+6,Y+6,150,40);x.fillStyle='#ffd166';x.font='bold 26px sans-serif';x.fillText(`#${i+1} ${frames[i].sec}s`,X+14,Y+36)}
+  const id=x.createImageData(4,1),p=[[83,84,76],[frames.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
   p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
-  return await new Promise(ok=>c.toBlob(ok,'image/png'));
+  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.9));
 }
-$('#cp').onclick=async()=>{
-  stop();if(!frames.length)return;msg('합치는 중…',5000);
-  const png=await sheet();
-  try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);msg(`${frames.length}장 복사했습니다.\nClaude 부재 확인 페이지에서 [붙여넣기] 하세요`,3500)}
-  catch(e){ // 복사가 막힌 폰: 한 장짜리 파일로 저장(판정 후 지우세요)
-    const a=document.createElement('a');a.href=URL.createObjectURL(png);a.download='부재촬영_'+frames.length+'장.png';document.body.append(a);a.click();a.remove();
-    msg('이 폰은 복사가 막혀 있어 파일 1개로 저장했습니다. 부재 확인 페이지의 [앨범]에서 고르세요',4500)}
+$('#done').onclick=async()=>{
+  stop();if(!frames.length)return;log('합치는 중…');
+  try{sheetBlob=await makeSheet()}catch(e){log('합치기 실패: '+e.message,'e');return}
+  log(`합친 사진 ${(sheetBlob.size/1024/1024).toFixed(1)}MB · ${frames.length}장`,'o');
+  $('#sheet').src=URL.createObjectURL(sheetBlob);$('#outInfo').textContent=`${frames.length}장 · ${new Date().toLocaleString('ko-KR')} · ${br}`;$('#out').style.display='flex';
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+$('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(sheetBlob);a.download='부재촬영_'+frames.length+'장.jpg';document.body.append(a);a.click();a.remove();log('파일 저장 요청 보냄 (안 되면 사진을 길게 눌러 저장)')}catch(e){log('파일 저장 실패: '+e.message,'e')}};
+$('#back').onclick=()=>{$('#out').style.display='none'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();log('화면 벗어남 → 멈춤')}});
+window.addEventListener('error',e=>log('오류: '+e.message,'e'));
 }
 </script></body></html>
