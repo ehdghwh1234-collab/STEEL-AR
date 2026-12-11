@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>부재 촬영 (자동 장면 담기)</title>
+<style>
+:root{--ok:#2fae62;--acc:#f2b705}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 system-ui,"Noto Sans KR",sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#top{position:fixed;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),10px) 12px 8px;background:linear-gradient(#000c,#0000);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cnt{font-size:22px;font-weight:800}
+#st{font-size:13px;opacity:.85;text-align:right}
+#meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 44px);height:6px;border-radius:9px;background:#fff3;overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#strip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);display:flex;gap:4px;overflow-x:auto;padding:0 8px}
+#strip img{height:58px;border-radius:6px;border:2px solid #fff8;flex:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;background:linear-gradient(#0000,#000c)}
+#bar button{flex:1;min-height:64px;border-radius:16px;border:0;font:inherit;font-weight:800;font-size:18px;color:#fff;background:#ffffff26}
+#go.on{background:#c8453b}
+#cp{background:var(--ok)!important}
+#cp:disabled{opacity:.4}
+#msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#000c;padding:12px 16px;border-radius:14px;max-width:86vw;text-align:center;display:none}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#15181c}
+#start button{min-height:64px;padding:0 28px;border-radius:16px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:20px;font-weight:800}
+#start p{opacity:.8;max-width:420px}
+</style></head><body>
+<video id="v" playsinline muted autoplay></video>
+<div id="top"><div id="cnt">0장</div><div id="st">대기</div></div>
+<div id="meter"><i id="mi"></i></div>
+<div id="strip"></div>
+<div id="bar"><button id="go">▶ 담기 시작</button><button id="cp" disabled>복사</button><button id="cl">지우기</button></div>
+<div id="msg"></div>
+<div id="start">
+  <h2 style="margin:0">부재 촬영</h2>
+  <p>부재를 따라 천천히 걸으면 흔들리지 않은 장면만 자동으로 담습니다. 갤러리에 저장하지 않습니다.<br>다 찍으면 [복사] → Claude의 부재 확인 페이지에서 [붙여넣기].</p>
+  <button id="open">카메라 켜기</button>
+  <p id="err" style="color:#ff8a80"></p>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const MAX=12,GAP=1500,LONG=960;      // 최대 장수, 장면 사이 최소 간격(ms), 긴 변 픽셀
+let stream=null,run=false,frames=[],lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0;
+const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
+const msg=(t,ms=1800)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',ms)};
+$('#open').onclick=async()=>{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    v.srcObject=stream;await v.play();$('#start').style.display='none';
+    const s=Math.min(1,LONG/Math.max(v.videoWidth,v.videoHeight));cw=Math.round(v.videoWidth*s);ch=Math.round(v.videoHeight*s);cv.width=cw;cv.height=ch;
+  }catch(e){$('#err').textContent='카메라를 켤 수 없습니다: '+(e.message||e)+' (https 주소의 크롬에서 열고 카메라 권한을 허용하세요)'}
+};
+function sharp(){const w=cw>>1,h=ch>>1,d=g.getImageData(cw>>2,ch>>2,w,h).data;let s=0,n=0;
+  for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,l=d[i]+d[i+1]+d[i+2];s+=Math.abs(l-(d[i+4]+d[i+5]+d[i+6]))+Math.abs(l-(d[i+w*4]+d[i+w*4+1]+d[i+w*4+2]));n++}return s/n}
+function thumb(){sg.drawImage(cv,0,0,64,36);const d=sg.getImageData(0,0,64,36).data,o=new Float32Array(2304);for(let i=0;i<2304;i++)o[i]=(d[4*i]+d[4*i+1]+d[4*i+2])/3;return o}
+function tick(){
+  if(!run||!stream)return;
+  g.drawImage(v,0,0,cw,ch);const s=sharp();sharpAvg=sharpAvg?sharpAvg*0.9+s*0.1:s;
+  const steady=s>=sharpAvg*0.95;$('#mi').style.width=Math.min(100,s/(sharpAvg*1.3||1)*100)+'%';
+  const now=performance.now();
+  if(steady&&now-lastT>GAP){const th=thumb();let df=99;
+    if(lastTh){df=0;for(let i=0;i<th.length;i++)df+=Math.abs(th[i]-lastTh[i]);df/=th.length}
+    if(df>=10){cv.toBlob(b=>{frames.push(b);const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
+        $('#cnt').textContent=frames.length+'장';$('#cp').disabled=false;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+        if(frames.length>=MAX){stop();msg(MAX+'장 다 담았습니다. [복사]를 누르세요',2500)}},'image/jpeg',0.85);
+      lastT=now;lastTh=th;$('#st').textContent='담음'}else $('#st').textContent='비슷한 장면 · 이동하세요'}
+  else $('#st').textContent=steady?'다음 장면 기다림':'흔들림 · 천천히';
+}
+function start(){if(!stream)return;run=true;$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,350)}
+function stop(){run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속 담기';$('#st').textContent='멈춤'}
+$('#go').onclick=()=>run?stop():start();
+$('#cl').onclick=()=>{stop();frames=[];lastTh=null;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#cp').disabled=true;$('#go').textContent='▶ 담기 시작'};
+/* 여러 장을 한 장의 PNG로 합침. 맨 위 1줄 픽셀에 장수·칸 크기를 적어 두면 부재 확인 페이지가 다시 나눠서 판정한다 */
+async function sheet(){
+  const bm=await Promise.all(frames.map(b=>createImageBitmap(b)));const cols=2,rows=Math.ceil(bm.length/cols);
+  const c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  bm.forEach((b,i)=>x.drawImage(b,(i%cols)*cw,1+Math.floor(i/cols)*ch,cw,ch));
+  const id=x.createImageData(4,1),p=[[83,84,76],[bm.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
+  p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
+  return await new Promise(ok=>c.toBlob(ok,'image/png'));
+}
+$('#cp').onclick=async()=>{
+  stop();if(!frames.length)return;msg('합치는 중…',5000);
+  const png=await sheet();
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);msg(`${frames.length}장 복사했습니다.\nClaude 부재 확인 페이지에서 [붙여넣기] 하세요`,3500)}
+  catch(e){ // 복사가 막힌 폰: 한 장짜리 파일로 저장(판정 후 지우세요)
+    const a=document.createElement('a');a.href=URL.createObjectURL(png);a.download='부재촬영_'+frames.length+'장.png';document.body.append(a);a.click();a.remove();
+    msg('이 폰은 복사가 막혀 있어 파일 1개로 저장했습니다. 부재 확인 페이지의 [앨범]에서 고르세요',4500)}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+}
+</script></body></html>
