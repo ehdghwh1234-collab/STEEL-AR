@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>부재 판정 보기 v5</title>
+<title>부재 판정 보기 v6</title>
 <style>
 :root{--bg:#0F1216;--main:#4FC3F7;--ink:#E8EDF2;--ok:#2FD27A;--ng:#FF5D5D;--panel:#1a1f26;--rule:#2f3742;--mute:#93a1b0;--idle:#4a525c;--na:#262c34}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif}
@@ -22,7 +22,7 @@ svg{width:100%;height:auto;display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div class="wrap">
- <div class="top"><div><p class="lab">부재 판정 보기 · view v5</p><h1 class="mk" id="mk">-</h1></div><div id="tags"></div></div>
+ <div class="top"><div><p class="lab">부재 판정 보기 · view v6</p><h1 class="mk" id="mk">-</h1></div><div id="tags"></div></div>
  <div class="cf"><span class="lab">확신</span><div class="bar"><i id="cf"></i></div><b id="cfn">0%</b></div>
  <div class="cnt"><div class="ok"><b id="nok">0</b>있음</div><div class="ng"><b id="nng">0</b>없음</div><div class="uc"><b id="nuc">0</b>애매</div><div><b id="nna">0</b>아직·못 봄</div></div>
  <p class="cap" id="cap">판정 링크를 여는 중…</p>
@@ -43,7 +43,7 @@ let D=null,timer=[],els={};
 function dec(s){s=s.trim();const h=s.indexOf('#');if(h>=0)s=s.slice(h+1);s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))}
 function draw(){
  const L=D.L,H=D.H,Wd=D.W||300,V=Math.max(1,L/(H*4.5)),k=880/L*V/V*1,sx=880/L,sy=Math.min(880/L*V,190/H),X=x=>60+(x+L/2)*sx;
- const P=D.P.map(p=>({id:p[0],x0:p[1],x1:p[2],y0:p[3],y1:p[4],s:p[5],z0:p[6]!=null?p[6]:(p[5]==='B'?-Wd/2:-20),z1:p[7]!=null?p[7]:(p[5]==='B'?20:Wd/2)}));
+ const P=D.P.map(p=>({pm:p[8]||p[0],id:p[0],x0:p[1],x1:p[2],y0:p[3],y1:p[4],s:p[5],z0:p[6]!=null?p[6]:(p[5]==='B'?-Wd/2:-20),z1:p[7]!=null?p[7]:(p[5]==='B'?20:Wd/2)}));
  const FY=new Set(D.fy||[]);els={};
  const st0=[...new Set(P.filter(p=>p.s==='A'||p.s==='B').map(p=>Math.round((p.x0+p.x1)/2)))].sort((a,b)=>a-b);
  function chain(xs,yy,ext,big){xs=[...new Set(xs.map(Math.round))].sort((a,b)=>a-b);let o='';
@@ -59,7 +59,7 @@ function draw(){
   else if(p.y1>H-2)t+=`<rect data-id="${p.id}" x="${X(p.x0)}" y="${ZT(p.z1)}" width="${w}" height="${ZT(p.z0)-ZT(p.z1)}" fill="var(--idle)" fill-opacity=".45"/>`}
  HG.forEach((g,gi)=>{let q='';for(const h of g[6])if(h[2]==='y'&&h[1]*5>H-60)q+=`<circle cx="${X(h[0]*5).toFixed(1)}" cy="${ZT((h[3]||0)*5).toFixed(1)}" r="2.6" fill="var(--idle)" stroke="var(--bg)" stroke-width=".5"/>`;t+=`<g data-hg="${gi}">${q}</g>`});
  for(const x of st0){const a=P.find(p=>p.s==='A'&&Math.abs((p.x0+p.x1)/2-x)<60),b=P.find(p=>p.s==='B'&&Math.abs((p.x0+p.x1)/2-x)<60);
-  if(b)t+=`<text class="dt" x="${X(x)}" y="${ZT(Wd/2)-6}" text-anchor="middle" style="font-size:20px">${b.id}</text>`;if(a)t+=`<text class="dt" x="${X(x)}" y="${ZT(-Wd/2)+24}" text-anchor="middle" style="font-size:20px">${a.id}</text>`}
+  if(b)t+=`<text class="dt" x="${X(x)}" y="${ZT(Wd/2)-6}" text-anchor="middle" style="font-size:20px">${b.pm}</text>`;if(a)t+=`<text class="dt" x="${X(x)}" y="${ZT(-Wd/2)+24}" text-anchor="middle" style="font-size:20px">${a.pm}</text>`}
  t+=`<text x="${X(-L/2)-8}" y="102" fill="#ff8a80" font-size="22" text-anchor="end">끝①</text><text x="${X(L/2)+8}" y="102" fill="#ff8a80" font-size="22">끝②</text><text x="${X(L/2)+8}" y="${ZT(-Wd/2)}" fill="#4FC3F7" font-size="20">A면</text>`;
  $('#sb').setAttribute('viewBox',`0 0 1000 ${Math.ceil(ZT(-Wd/2)+34)}`);$('#sb').innerHTML=t;
  // ---------- FRONT VIEW
@@ -70,7 +70,7 @@ function draw(){
   else a+=`<rect data-id="${p.id}" x="${X(p.x0)}" y="${y}" width="${w}" height="${h}" fill="var(--idle)" fill-opacity="${p.s==='A'?1:.55}"/>`}
  HG.forEach((g,gi)=>{let q='';for(const h of g[6]){const z=(h[3]||0)*5;if(!(h[2]==='z'||(h[2]==='x'&&z>0)))continue;const o=hp(h),c=`cx="${X(h[0]*5).toFixed(1)}" cy="${YF(h[1]*5).toFixed(1)}" r="2.4" stroke="var(--bg)" stroke-width=".5" fill="var(--idle)"`;
    if(o){a+=`<circle data-hp="${o}" ${c}/>`;if(FY.has(o)){const p=P.find(p=>p.id===o),yy=p.y0+p.y1-h[1]*5;a+=`<text data-fy="1" x="${X(h[0]*5)}" y="${YF(yy)+5}" text-anchor="middle" fill="#ff5252" font-size="26" font-weight="700" opacity="0">✕</text>`}}else q+=`<circle ${c}/>`}a+=`<g data-hg="${gi}">${q}</g>`});
- st0.forEach((x,i)=>{const p=P.find(p=>p.s==='A'&&Math.abs((p.x0+p.x1)/2-x)<60);if(p)a+=`<line class="dim" x1="${X(x)}" y1="${YF(H)}" x2="${X(x)+14}" y2="${top-22}"/><text x="${X(x)+16}" y="${top-24}" font-size="22" fill="var(--ink)" data-lab="${p.id}">${p.id}${FY.has(p.id)?' 뒤집힘':''}</text>`;
+ st0.forEach((x,i)=>{const p=P.find(p=>p.s==='A'&&Math.abs((p.x0+p.x1)/2-x)<60);if(p)a+=`<line class="dim" x1="${X(x)}" y1="${YF(H)}" x2="${X(x)+14}" y2="${top-22}"/><text x="${X(x)+16}" y="${top-24}" font-size="22" fill="var(--ink)" data-lab="${p.id}">${p.pm}${FY.has(p.id)?' 뒤집힘':''}</text>`;
   a+=`<text x="${X(x)}" y="${YF(0)+40}" font-size="26" font-weight="700" fill="#4FC3F7" text-anchor="middle">${String.fromCharCode(65+i)}</text><path d="M${X(x)-8} ${YF(0)+14}h16l-5-4m5 4l-5 4" stroke="#4FC3F7" fill="none" stroke-width="1.5"/>`});
  a+=chain([-L/2,L/2],YF(0)+86,YF(0)+4,true)+`<text x="${X(-L/2)-8}" y="${YF(H/2)}" fill="#ff8a80" font-size="22" text-anchor="end">끝①</text><text x="${X(L/2)+8}" y="${YF(H/2)}" fill="#ff8a80" font-size="22">끝②</text>`;
  a+=`<rect id="scan" x="0" y="${top}" width="5" height="${H*sy}" rx="2" fill="var(--ink)" opacity="0"/>`;
@@ -81,7 +81,7 @@ function draw(){
   for(const p of here){g+=`<rect data-id="${p.id}" x="${ZS(p.z1)}" y="${YS(p.y1)}" width="${(p.z1-p.z0)*s}" height="${(p.y1-p.y0)*s}" fill="var(--idle)" fill-opacity=".7"/>`;
    for(const gg of HG)for(const h of gg[6]){if(h[2]!=='x')continue;const hx=h[0]*5,hz=(h[3]||0)*5;if(hx<p.x0-30||hx>p.x1+30||hz<p.z0-30||hz>p.z1+30)continue;g+=`<circle data-hp="${p.id}" cx="${ZS(hz)}" cy="${YS(h[1]*5)}" r="3" stroke="var(--bg)" stroke-width=".6" fill="var(--idle)"/>`;
     if(FY.has(p.id))g+=`<text data-fy="1" x="${ZS(hz)}" y="${YS(p.y0+p.y1-h[1]*5)+5}" text-anchor="middle" fill="#ff5252" font-size="14" font-weight="700" opacity="0">✕</text>`}}
-  const lab=here.map(p=>p.id).join(' · ');
+  const lab=here.map(p=>(p.s==='A'?'A면 ':'B면 ')+p.pm).join(' · ');
   sc+=`<div class="sec"><b>SECT.${String.fromCharCode(65+i)}</b><svg viewBox="0 0 150 ${Math.ceil(YS(0)+26)}">${g}<text x="6" y="${YS(H/2)}" font-size="10" fill="#4FC3F7">A면</text><text x="144" y="${YS(H/2)}" font-size="10" fill="var(--mute)" text-anchor="end">B면</text><text x="75" y="${YS(0)+18}" font-size="10" fill="var(--mute)" text-anchor="middle">끝①에서 ${(x+L/2).toLocaleString()}</text></svg><div style="font-size:12px;color:var(--mute)">${lab}</div></div>`});
  $('#secs').innerHTML=sc+(FY.size?'<div style="width:100%;font-size:12px;color:#ff8a80;text-align:center">● 모델 홀 자리 · ✕ 사진에서 본 홀 자리 (판 뒤집힘)</div>':'');$('#secw').style.display=st0.length?'block':'none';
  document.querySelectorAll('rect[data-id]').forEach(r=>{if(!els[r.dataset.id])els[r.dataset.id]=r});
@@ -109,14 +109,14 @@ function play(fast){reset();const S=D.S;let t=0;
  if(fast){S.forEach(s=>{if(s[1])paint(s[1],s[2]);if(s[4])hstep(s[4]);if(s[3]!=null)cf(s[3])});$('#cap').textContent=S[S.length-1][0];metrics()}}
 const MCACHE={};
 function unr(v){const o=[];if(!v)return o;for(const t of v.split('.')){const m=t.match(/^([A-Z]+\d?)(\d{2})~(\d{2})$/);if(m){for(let i=+m[2];i<=+m[3];i++)o.push(m[1]+String(i).padStart(2,'0'))}else o.push(t)}return o}
-function build(Q,M,pname){const r=M,st={};unr(Q.o).forEach(i=>st[i]='ok');unr(Q.x).forEach(i=>st[i]='ng');unr(Q.u).forEach(i=>st[i]='uc');
+function build(Q,M,pname){const r=M,st={},NM={};r.P.forEach(p=>NM[p[0]]=(p[9]||p[0])+(p[0][0]==='A'?'(A면)':p[0][0]==='B'?'(B면)':''));const nm=a=>a.map(i=>NM[i]||i).join(', ');unr(Q.o).forEach(i=>st[i]='ok');unr(Q.x).forEach(i=>st[i]='ng');unr(Q.u).forEach(i=>st[i]='uc');
  const cfv=+(Q.c||90),S=[];let c=55;S.push([`마킹 판독: ${Q.m}${Q.n?' '+Q.n:''}`,[],'ok',c]);
  const stations=[...new Set(r.P.filter(p=>p[6]).map(p=>Math.round(p[5]/50)*50))].sort((a,b)=>a-b);
  const done=new Set(),faces=[...new Set(r.P.filter(p=>'AB'.includes(p[0][0])&&(st[p[0]]==='ok'||st[p[0]]==='ng')).map(p=>p[0][0]))].sort();
  const nst=Math.max(1,stations.length*Math.max(1,faces.length));
  for(const f of faces)for(const x of stations){const ids=r.P.filter(p=>p[0][0]===f&&Math.abs(p[5]-x)<800&&(st[p[0]]==='ok'||st[p[0]]==='ng')&&!done.has(p[0])).map(p=>p[0]);if(!ids.length)continue;
   ids.forEach(i=>done.add(i));c=Math.min(cfv,c+Math.max(3,Math.floor((cfv-55)/nst)));const ok=ids.filter(i=>st[i]==='ok'),ng=ids.filter(i=>st[i]==='ng');
-  S.push([`${f}면 끝①에서 ${(x/1000).toFixed(1)}m 자리: 있음 ${ok.length}`+(ng.length?` · 없음 ${ng.length} (${ng.join(', ')})`:''),ok,'ok',c]);if(ng.length)S.push([`⚠ 없음: ${ng.join(', ')}`,ng,'ng',null])}
+  S.push([`${f}면 끝①에서 ${(x/1000).toFixed(1)}m 자리: 있음 ${ok.length}`+(ng.length?` · 불량 ${ng.length} (${nm(ng)})`:''),ok,'ok',c]);if(ng.length)S.push([`⚠ 불량: ${nm(ng)}`+(unr(Q.fy).some(i=>ng.includes(i))?' — 판 뒤집혀 붙음(홀 위치 반대)':''),ng,'ng',null])}
  const rest=Object.keys(st).filter(i=>(st[i]==='ok'||st[i]==='ng')&&!done.has(i));
  for(const v of['ok','ng']){const ids=rest.filter(i=>st[i]===v);if(ids.length)S.push([`그 밖의 부속 ${v==='ok'?'있음':'없음'} ${ids.length}개`,ids,v,null])}
  const uc=Object.keys(st).filter(i=>st[i]==='uc');if(uc.length)S.push([`애매 ${uc.length}개 · 멀거나 가려져 확정 못 함 (가까이 찍으면 확정)`,uc,'uc',null]);
@@ -127,7 +127,7 @@ function build(Q,M,pname){const r=M,st={};unr(Q.o).forEach(i=>st[i]='ok');unr(Q.
  const nok=Object.values(st).filter(v=>v==='ok').length,nng=Object.values(st).filter(v=>v==='ng').length;
  S.push([`판정 완료 · 있음 ${nok} · 없음 ${nng} · 애매 ${uc.length} · 못 봄 ${na.length}`,[],'ok',cfv]);
  const at=(Q.at||'').replace(/^(\d\d)(\d\d)-(\d\d)(\d\d)$/,'$1/$2 $3:$4');
- return{v:2,p:pname,m:Q.m,n:Q.n||'',L:r.L,H:r.H,P:r.P.map(p=>[p[0],p[1],p[2],p[3],p[4],p[0][0],p[7],p[8]]),W:r.W,fy:unr(Q.fy),S,HG,hsrc:r.hs,cf:cfv,tags:[Q.f?Q.f+'면':null,r.ty,'L'+r.L].filter(Boolean),note:'',at}}
+ return{v:2,p:pname,m:Q.m,n:Q.n||'',L:r.L,H:r.H,P:r.P.map(p=>[p[0],p[1],p[2],p[3],p[4],p[0][0],p[7],p[8],p[9]||'']),W:r.W,fy:unr(Q.fy),S,HG,hsrc:r.hs,cf:cfv,tags:[Q.f?Q.f+'면':null,r.ty,'L'+r.L].filter(Boolean),note:'',at}}
 async function loadShort(h){const Q={};for(const kv of h.replace(/^#/,'').split('&')){const i=kv.indexOf('=');if(i>0)Q[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))}
  $('#cap').textContent=`모델 불러오는 중… (data/${Q.p}.json)`;
  try{if(!MCACHE[Q.p]){const r=await fetch('data/'+encodeURIComponent(Q.p)+'.json',{cache:'no-cache'});if(!r.ok)throw new Error('data/'+Q.p+'.json 없음 ('+r.status+') — STEEL-AR에 올려 주세요');MCACHE[Q.p]=await r.json()}
