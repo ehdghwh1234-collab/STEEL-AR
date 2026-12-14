@@ -10,9 +10,9 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #top{position:fixed;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),10px) 12px 8px;background:linear-gradient(#000d,#0000);display:flex;justify-content:space-between;align-items:center;gap:8px}
 #cnt{font-size:22px;font-weight:800}
 #st{font-size:14px;font-weight:700;text-align:right}
-#meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 44px);height:8px;border-radius:9px;background:#fff3;overflow:hidden}
+#meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 52px);height:8px;border-radius:9px;background:#fff3;overflow:hidden}
 #meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-#log{position:fixed;left:8px;right:8px;top:calc(max(env(safe-area-inset-top),10px) + 60px);max-height:34vh;overflow:auto;background:#000b;border-radius:10px;padding:6px 8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;display:none}
+#log{position:fixed;left:8px;right:8px;top:calc(max(env(safe-area-inset-top),10px) + 68px);max-height:34vh;overflow:auto;background:#000b;border-radius:10px;padding:6px 8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;display:none}
 #log.on{display:block}
 #log .e{color:var(--ng)}#log .o{color:#7CFC9A}
 #strip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);display:flex;gap:4px;overflow-x:auto;padding:0 8px}
@@ -26,11 +26,12 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #out{display:none;justify-content:flex-start}
 #start button,#out button{min-height:60px;padding:0 24px;border-radius:16px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:19px;font-weight:800}
 #out img{max-width:100%;border-radius:8px;border:2px solid #fff4}
+#sheets{display:flex;flex-direction:column;gap:14px;width:100%;max-width:560px}.sb{display:flex;flex-direction:column;gap:6px;align-items:center}.sb button{min-height:44px!important;font-size:15px!important;background:#ffffff26!important}
 #out p{margin:4px 0;max-width:520px}
 .big{font-size:20px;font-weight:800;color:var(--acc)}
 </style></head><body>
 <video id="v" playsinline muted autoplay></video>
-<div id="top"><div id="cnt">0장</div><div id="st">대기</div></div>
+<div id="top"><div><div id="cnt">0장</div><div id="el" style="font-size:12px;opacity:.85"></div></div><div id="st">대기</div></div>
 <div id="meter"><i id="mi"></i></div>
 <pre id="log"></pre>
 <div id="strip"></div>
@@ -38,23 +39,23 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 
 <div id="start">
   <h2 style="margin:0">부재 촬영</h2>
-  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요.<br>3. [✔ 완료] → 합쳐진 사진을 <b>길게 눌러 저장</b> → Claude 채팅에 보내기.</p>
+  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 12장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
   <button id="open">카메라 켜기</button>
   <p id="env" style="opacity:.7;font-size:13px"></p>
   <p id="err" style="color:#ff8a80"></p>
 </div>
 
 <div id="out">
-  <p class="big">[공유] → Claude 앱 선택 (또는 길게 눌러 저장)</p>
-  <p>저장한 사진을 Claude 채팅에 보내면 IFC 모델과 맞춰 판정합니다.</p>
-  <img id="sheet" alt="합쳐진 촬영 사진">
+  <p class="big">[공유] → Claude 앱 선택 (사진 전부 한 번에)</p>
+  <p>12장씩 묶인 사진 여러 장이 만들어집니다. 전부 Claude 채팅에 보내면 IFC 모델과 맞춰 한 번에 판정합니다.</p>
+  <div id="sheets"></div>
   <p id="outInfo" style="opacity:.75;font-size:13px"></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="sh" style="background:#1f6feb">공유 (Claude·갤러리)</button><button id="dl">파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="sh" style="background:#1f6feb">공유 (Claude·갤러리)</button><button id="dl">전부 파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
 </div>
 <script>
 {
 const $=s=>document.querySelector(s);
-const MAX=12,GAP=1200,LONG=960;
+const PER=12,CAP=360,GAP=1200,LONG=960;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
 let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
@@ -93,6 +94,9 @@ $('#mk').onclick=()=>{
       $('#done').disabled=false;try{navigator.vibrate&&navigator.vibrate([30,40,30])}catch(e){}log(`마킹 사진 담음 (원본 ${W}×${H}의 가운데 60%) · ${(b.size/1024|0)}KB`,'o');$('#st').textContent='마킹 ✓ · 이제 ▶ 담기 시작'},'image/jpeg',0.92);
   }catch(e){log('마킹 실패: '+e.message,'e')}
 };
+function showCnt(){const n=frames.length,b=Math.max(1,Math.ceil(n/PER)),e=t0?Math.round((performance.now()-t0)/1000):0;
+  $('#cnt').textContent=`${n}장 · 묶음 ${b} (${n%PER||(n?PER:0)}/${PER})`;$('#el').textContent=`${markF?'마킹 ✓':'마킹 없음'} · ${Math.floor(e/60)}:${String(e%60).padStart(2,'0')} · 흔들림 ${skipB} · 비슷함 ${skipD} 버림`}
+setInterval(()=>{if(run)showCnt()},1000);
 function tick(){
   if(!run||!stream)return;
   try{g.drawImage(v,0,0,cw,ch)}catch(e){log('화면 읽기 실패: '+e.message,'e');return}
@@ -103,38 +107,55 @@ function tick(){
   const th=thumb();let df=99;if(lastTh){df=0;for(let i=0;i<th.length;i++)df+=Math.abs(th[i]-lastTh[i]);df/=th.length}
   if(df<10){skipD++;$('#st').textContent='비슷한 장면 · 이동하세요';return}
   const sec=((now-t0)/1000).toFixed(1),no=frames.length+1;
-  cv.toBlob(b=>{if(!b){log('장면 저장 실패','e');return}frames.push({b,sec});const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
-    $('#cnt').textContent=frames.length+'장';$('#done').disabled=false;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  cv.toBlob(b=>{if(!b){log('장면 저장 실패','e');return}frames.push({b,sec,no});const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
+    showCnt();$('#done').disabled=false;const sr=$('#strip');while(sr.children.length>24){URL.revokeObjectURL(sr.firstChild.src);sr.firstChild.remove()}
+    if(frames.length%PER===0)log(`묶음 ${frames.length/PER} 채움 (${PER}장) → 다음 묶음 시작`,'o');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
     log(`담음 #${no} (${sec}초) 선명도 ${s.toFixed(0)}/평균 ${sharpAvg.toFixed(0)} 변화 ${df===99?'-':df.toFixed(0)} · ${(b.size/1024|0)}KB`,'o');
-    if(frames.length>=MAX){stop();log(MAX+'장 다 담음 → [✔ 완료]')}},'image/jpeg',0.85);
+    if(frames.length>=CAP){stop();log(CAP+'장 (최대) → [✔ 완료]를 누르고 새로 시작하세요','e')}},'image/jpeg',0.85);
   lastT=now;lastTh=th;$('#st').textContent='담음 ✓';
 }
 function start(){if(!stream)return;if(!markF&&!frames.length)log('마킹 사진 없이 시작 (부재 판정이 추정이 될 수 있음)','e');run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);log('담기 시작')}
 function stop(){if(!run)return;run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속';$('#st').textContent='멈춤';log(`멈춤 · 지금까지 ${frames.length}장 (흔들림 ${skipB}회 · 비슷함 ${skipD}회 건너뜀)`)}
 $('#go').onclick=()=>run?stop():start();
-$('#cl').onclick=()=>{stop();frames=[];markF=null;$('#mk').style.background='';$('#mk').innerHTML='🔖<br>마킹';lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
+$('#cl').onclick=()=>{stop();frames=[];markF=null;$('#mk').style.background='';$('#mk').innerHTML='🔖<br>마킹';lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#el').textContent='';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
 /* 합친 사진: 2열 격자, 칸마다 번호·촬영 시점. 맨 위 1줄 픽셀에 장수·칸 크기(부재 확인 페이지가 다시 나눌 때 씀) */
-async function makeSheet(){
-  const frames=(markF?[markF]:[]).concat(FR);
-  const cols=2,rows=Math.ceil(frames.length/cols),c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');
+async function makeSheet(part,k,K){
+  /* 묶음마다 맨 앞에 마킹 칸을 다시 넣음 → 사진 1장만 봐도 어느 부재인지 앎 */
+  const tiles=(markF?[markF]:[]).concat(part.map(p=>p));
+  const cols=2,rows=Math.ceil(tiles.length/cols),c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
-  for(let i=0;i<frames.length;i++){const im=new Image();im.src=URL.createObjectURL(frames[i].b);await im.decode();
+  for(let i=0;i<tiles.length;i++){const im=new Image();im.src=URL.createObjectURL(tiles[i].b);await im.decode();URL.revokeObjectURL(im.src);
     const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);
-    x.fillStyle='#000a';x.fillRect(X+6,Y+6,150,40);x.fillStyle='#ffd166';x.font='bold 26px sans-serif';x.fillText(frames[i]===markF?'마킹':`#${i+(markF?0:1)} ${frames[i].sec}s`,X+14,Y+36)}
-  const id=x.createImageData(4,1),p=[[83,84,76],[frames.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
+    const lb=tiles[i]===markF?`마킹 · 묶음 ${k}/${K}`:`#${tiles[i].no} ${tiles[i].sec}s`;
+    x.font='bold 26px sans-serif';const tw=x.measureText(lb).width;x.fillStyle='#000a';x.fillRect(X+6,Y+6,tw+16,40);x.fillStyle='#ffd166';x.fillText(lb,X+14,Y+36)}
+  const id=x.createImageData(4,1),p=[[83,84,76],[tiles.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
   p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
-  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.9));
+  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.88));
 }
+let sheets=[];
 $('#done').onclick=async()=>{
-  stop();FR=frames;if(!frames.length&&!markF)return;log('합치는 중…');
-  try{sheetBlob=await makeSheet()}catch(e){log('합치기 실패: '+e.message,'e');return}
-  log(`합친 사진 ${(sheetBlob.size/1024/1024).toFixed(1)}MB · ${frames.length}장${markF?' + 마킹':' (마킹 없음)'}`,'o');
-  try{$('#sheet').src=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(sheetBlob)})}catch(e){$('#sheet').src=URL.createObjectURL(sheetBlob)}
-  const file=new File([sheetBlob],'부재촬영_'+new Date().toTimeString().slice(0,5).replace(':','')+'.jpg',{type:'image/jpeg'});window.__file=file;
-  const can=!!(navigator.canShare&&navigator.canShare({files:[file]}));$('#sh').style.display=can?'':'none';log('공유 기능 '+(can?'있음':'없음 (길게 눌러 저장 또는 화면 캡처)'));$('#outInfo').textContent=`${frames.length}장 · ${new Date().toLocaleString('ko-KR')} · ${br}`;$('#out').style.display='flex';
+  stop();if(!frames.length&&!markF)return;
+  const K=Math.max(1,Math.ceil(frames.length/PER));sheets=[];$('#sheets').innerHTML='';
+  const stamp=new Date().toTimeString().slice(0,5).replace(':','');
+  for(let k=1;k<=K;k++){
+    log(`합치는 중 ${k}/${K}…`);
+    let b;try{b=await makeSheet(frames.slice((k-1)*PER,k*PER),k,K)}catch(e){log(`묶음 ${k} 합치기 실패: `+e.message,'e');continue}
+    const f=new File([b],`부재촬영_${stamp}_${k}of${K}.jpg`,{type:'image/jpeg'});sheets.push(f);
+    const box=document.createElement('div');box.className='sb';
+    const im=document.createElement('img');im.alt=`묶음 ${k}`;
+    try{im.src=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})}catch(e){im.src=URL.createObjectURL(b)}
+    const bt=document.createElement('button');bt.textContent=`묶음 ${k}/${K} 저장`;bt.onclick=()=>saveOne(f);
+    box.append(im,bt);$('#sheets').append(box);
+    log(`묶음 ${k}/${K} · ${(b.size/1024/1024).toFixed(1)}MB`,'o');
+  }
+  const can=!!(navigator.canShare&&sheets.length&&navigator.canShare({files:sheets}));$('#sh').style.display=can?'':'none';
+  log('공유 기능 '+(can?`있음 (${sheets.length}장 한 번에)`:'없음 (사진마다 길게 눌러 저장 또는 화면 캡처)'));
+  $('#outInfo').textContent=`${frames.length}장 → 사진 ${sheets.length}장 · ${markF?'마킹 포함':'마킹 없음'} · ${new Date().toLocaleString('ko-KR')} · ${br}`;
+  $('#out').style.display='flex';$('#out').scrollTop=0;
 };
-$('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(sheetBlob);a.download='부재촬영_'+frames.length+'장.jpg';document.body.append(a);a.click();a.remove();log('파일 저장 요청 보냄 → 내 파일 > 다운로드 폴더 확인 (안 되면 공유 버튼이나 화면 캡처)')}catch(e){log('파일 저장 실패: '+e.message,'e')}};
-$('#sh').onclick=async()=>{try{await navigator.share({files:[window.__file],title:'부재 촬영'});log('공유 완료','o')}catch(e){log('공유 취소/실패: '+(e.name||'')+' '+(e.message||''),e.name==='AbortError'?'':'e')}};
+function saveOne(f){try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();log(`저장 요청: ${f.name} → 내 파일 > 다운로드`)}catch(e){log('파일 저장 실패: '+e.message,'e')}}
+$('#dl').onclick=()=>{sheets.forEach((f,i)=>setTimeout(()=>saveOne(f),i*700))};
+$('#sh').onclick=async()=>{try{await navigator.share({files:sheets,title:'부재 촬영'});log(`공유 완료 (${sheets.length}장)`,'o')}catch(e){log('공유 취소/실패: '+(e.name||'')+' '+(e.message||''),e.name==='AbortError'?'':'e')}};
 $('#back').onclick=()=>{$('#out').style.display='none'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();log('화면 벗어남 → 멈춤')}});
 window.addEventListener('error',e=>log('오류: '+e.message,'e'));
