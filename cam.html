@@ -45,11 +45,11 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 </div>
 
 <div id="out">
-  <p class="big">아래 사진을 길게 눌러 [이미지 저장]</p>
+  <p class="big">[공유] → Claude 앱 선택 (또는 길게 눌러 저장)</p>
   <p>저장한 사진을 Claude 채팅에 보내면 IFC 모델과 맞춰 판정합니다.</p>
   <img id="sheet" alt="합쳐진 촬영 사진">
   <p id="outInfo" style="opacity:.75;font-size:13px"></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="dl">파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="sh" style="background:#1f6feb">공유 (Claude·갤러리)</button><button id="dl">파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
 </div>
 <script>
 {
@@ -65,6 +65,13 @@ $('#lg').onclick=()=>$('#log').classList.toggle('on');
 const ua=navigator.userAgent,br=/KAKAOTALK/i.test(ua)?'카카오톡 브라우저':/SamsungBrowser/.test(ua)?'삼성 인터넷':/Chrome\//.test(ua)?'크롬':'기타 브라우저';
 $('#env').textContent=`${br} · ${location.protocol==='https:'?'https':'⚠ https 아님'} · 카메라 기능 ${navigator.mediaDevices?.getUserMedia?'있음':'없음'}`;
 log(`시작 · ${br} · ${location.protocol}`);
+/* 카카오톡 안 브라우저는 사진 저장·공유가 막혀 있어 크롬(기본 브라우저)으로 넘김 */
+const toExt=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+if(br==='카카오톡 브라우저'){
+  const p=document.createElement('p');p.innerHTML='카카오톡 안에서는 사진 저장이 안 됩니다.<br><button id="ext" style="margin-top:8px;background:#f2b705;color:#111">크롬으로 열기</button>';
+  $('#start').insertBefore(p,$('#open'));$('#ext').onclick=toExt;
+  log('카카오톡 브라우저 → 크롬으로 넘기기 시도');try{if(!sessionStorage.getItem('ext')){sessionStorage.setItem('ext','1');setTimeout(toExt,300)}}catch(e){}
+}
 $('#open').onclick=async()=>{
   log('카메라 권한 요청');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
@@ -122,9 +129,12 @@ $('#done').onclick=async()=>{
   stop();FR=frames;if(!frames.length&&!markF)return;log('합치는 중…');
   try{sheetBlob=await makeSheet()}catch(e){log('합치기 실패: '+e.message,'e');return}
   log(`합친 사진 ${(sheetBlob.size/1024/1024).toFixed(1)}MB · ${frames.length}장${markF?' + 마킹':' (마킹 없음)'}`,'o');
-  $('#sheet').src=URL.createObjectURL(sheetBlob);$('#outInfo').textContent=`${frames.length}장 · ${new Date().toLocaleString('ko-KR')} · ${br}`;$('#out').style.display='flex';
+  try{$('#sheet').src=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(sheetBlob)})}catch(e){$('#sheet').src=URL.createObjectURL(sheetBlob)}
+  const file=new File([sheetBlob],'부재촬영_'+new Date().toTimeString().slice(0,5).replace(':','')+'.jpg',{type:'image/jpeg'});window.__file=file;
+  const can=!!(navigator.canShare&&navigator.canShare({files:[file]}));$('#sh').style.display=can?'':'none';log('공유 기능 '+(can?'있음':'없음 (길게 눌러 저장 또는 화면 캡처)'));$('#outInfo').textContent=`${frames.length}장 · ${new Date().toLocaleString('ko-KR')} · ${br}`;$('#out').style.display='flex';
 };
-$('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(sheetBlob);a.download='부재촬영_'+frames.length+'장.jpg';document.body.append(a);a.click();a.remove();log('파일 저장 요청 보냄 (안 되면 사진을 길게 눌러 저장)')}catch(e){log('파일 저장 실패: '+e.message,'e')}};
+$('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(sheetBlob);a.download='부재촬영_'+frames.length+'장.jpg';document.body.append(a);a.click();a.remove();log('파일 저장 요청 보냄 → 내 파일 > 다운로드 폴더 확인 (안 되면 공유 버튼이나 화면 캡처)')}catch(e){log('파일 저장 실패: '+e.message,'e')}};
+$('#sh').onclick=async()=>{try{await navigator.share({files:[window.__file],title:'부재 촬영'});log('공유 완료','o')}catch(e){log('공유 취소/실패: '+(e.name||'')+' '+(e.message||''),e.name==='AbortError'?'':'e')}};
 $('#back').onclick=()=>{$('#out').style.display='none'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();log('화면 벗어남 → 멈춤')}});
 window.addEventListener('error',e=>log('오류: '+e.message,'e'));
