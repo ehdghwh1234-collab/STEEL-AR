@@ -34,11 +34,11 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <div id="meter"><i id="mi"></i></div>
 <pre id="log"></pre>
 <div id="strip"></div>
-<div id="bar"><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
+<div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
 
 <div id="start">
   <h2 style="margin:0">부재 촬영</h2>
-  <p>1. 시작할 때 <b>마킹(JMP3 ○○○)을 2초</b> 비추세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요.<br>3. [✔ 완료] → 합쳐진 사진을 <b>길게 눌러 저장</b> → Claude 채팅에 보내기.</p>
+  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요.<br>3. [✔ 완료] → 합쳐진 사진을 <b>길게 눌러 저장</b> → Claude 채팅에 보내기.</p>
   <button id="open">카메라 켜기</button>
   <p id="env" style="opacity:.7;font-size:13px"></p>
   <p id="err" style="color:#ff8a80"></p>
@@ -55,7 +55,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 {
 const $=s=>document.querySelector(s);
 const MAX=12,GAP=1200,LONG=960;
-let stream=null,run=false,frames=[],lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
+let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
 /* 단계 기록: 무엇이 됐고 무엇이 막혔는지 그대로 남김 (📋 버튼으로 보기) */
@@ -76,7 +76,16 @@ $('#open').onclick=async()=>{
 function sharp(){const w=cw>>1,h=ch>>1,d=g.getImageData(cw>>2,ch>>2,w,h).data;let s=0,n=0;
   for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,l=d[i]+d[i+1]+d[i+2];s+=Math.abs(l-(d[i+4]+d[i+5]+d[i+6]))+Math.abs(l-(d[i+w*4]+d[i+w*4+1]+d[i+w*4+2]));n++}return s/n}
 function thumb(){sg.drawImage(cv,0,0,64,36);const d=sg.getImageData(0,0,64,36).data,o=new Float32Array(2304);for(let i=0;i<2304;i++)o[i]=(d[4*i]+d[4*i+1]+d[4*i+2])/3;return o}
-let skipB=0,skipD=0;
+let skipB=0,skipD=0,markF=null;
+/* 마킹 사진: 카메라 원본 해상도에서 가운데 60%를 잘라 크게 담음 (글씨 판독용) */
+$('#mk').onclick=()=>{
+  if(!stream)return;
+  try{const W=v.videoWidth,H=v.videoHeight,cx=W*0.2,cy=H*0.2,c=document.createElement('canvas');c.width=cw;c.height=ch;
+    c.getContext('2d').drawImage(v,cx,cy,W*0.6,H*0.6,0,0,cw,ch);
+    c.toBlob(b=>{if(!b){log('마킹 저장 실패','e');return}markF={b,sec:'마킹'};$('#mk').style.background='#2fae62';$('#mk').innerHTML='🔖<br>✓';
+      $('#done').disabled=false;try{navigator.vibrate&&navigator.vibrate([30,40,30])}catch(e){}log(`마킹 사진 담음 (원본 ${W}×${H}의 가운데 60%) · ${(b.size/1024|0)}KB`,'o');$('#st').textContent='마킹 ✓ · 이제 ▶ 담기 시작'},'image/jpeg',0.92);
+  }catch(e){log('마킹 실패: '+e.message,'e')}
+};
 function tick(){
   if(!run||!stream)return;
   try{g.drawImage(v,0,0,cw,ch)}catch(e){log('화면 읽기 실패: '+e.message,'e');return}
@@ -93,25 +102,26 @@ function tick(){
     if(frames.length>=MAX){stop();log(MAX+'장 다 담음 → [✔ 완료]')}},'image/jpeg',0.85);
   lastT=now;lastTh=th;$('#st').textContent='담음 ✓';
 }
-function start(){if(!stream)return;run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);log('담기 시작')}
+function start(){if(!stream)return;if(!markF&&!frames.length)log('마킹 사진 없이 시작 (부재 판정이 추정이 될 수 있음)','e');run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);log('담기 시작')}
 function stop(){if(!run)return;run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속';$('#st').textContent='멈춤';log(`멈춤 · 지금까지 ${frames.length}장 (흔들림 ${skipB}회 · 비슷함 ${skipD}회 건너뜀)`)}
 $('#go').onclick=()=>run?stop():start();
-$('#cl').onclick=()=>{stop();frames=[];lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
+$('#cl').onclick=()=>{stop();frames=[];markF=null;$('#mk').style.background='';$('#mk').innerHTML='🔖<br>마킹';lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
 /* 합친 사진: 2열 격자, 칸마다 번호·촬영 시점. 맨 위 1줄 픽셀에 장수·칸 크기(부재 확인 페이지가 다시 나눌 때 씀) */
 async function makeSheet(){
+  const frames=(markF?[markF]:[]).concat(FR);
   const cols=2,rows=Math.ceil(frames.length/cols),c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
   for(let i=0;i<frames.length;i++){const im=new Image();im.src=URL.createObjectURL(frames[i].b);await im.decode();
     const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);
-    x.fillStyle='#000a';x.fillRect(X+6,Y+6,150,40);x.fillStyle='#ffd166';x.font='bold 26px sans-serif';x.fillText(`#${i+1} ${frames[i].sec}s`,X+14,Y+36)}
+    x.fillStyle='#000a';x.fillRect(X+6,Y+6,150,40);x.fillStyle='#ffd166';x.font='bold 26px sans-serif';x.fillText(frames[i]===markF?'마킹':`#${i+(markF?0:1)} ${frames[i].sec}s`,X+14,Y+36)}
   const id=x.createImageData(4,1),p=[[83,84,76],[frames.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
   p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
   return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.9));
 }
 $('#done').onclick=async()=>{
-  stop();if(!frames.length)return;log('합치는 중…');
+  stop();FR=frames;if(!frames.length&&!markF)return;log('합치는 중…');
   try{sheetBlob=await makeSheet()}catch(e){log('합치기 실패: '+e.message,'e');return}
-  log(`합친 사진 ${(sheetBlob.size/1024/1024).toFixed(1)}MB · ${frames.length}장`,'o');
+  log(`합친 사진 ${(sheetBlob.size/1024/1024).toFixed(1)}MB · ${frames.length}장${markF?' + 마킹':' (마킹 없음)'}`,'o');
   $('#sheet').src=URL.createObjectURL(sheetBlob);$('#outInfo').textContent=`${frames.length}장 · ${new Date().toLocaleString('ko-KR')} · ${br}`;$('#out').style.display='flex';
 };
 $('#dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(sheetBlob);a.download='부재촬영_'+frames.length+'장.jpg';document.body.append(a);a.click();a.remove();log('파일 저장 요청 보냄 (안 되면 사진을 길게 눌러 저장)')}catch(e){log('파일 저장 실패: '+e.message,'e')}};
