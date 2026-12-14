@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>부재 촬영 v4</title>
+<title>부재 촬영 v6</title>
 <style>
 :root{--ok:#2fae62;--acc:#f2b705;--ng:#ff6b6b}
 *{box-sizing:border-box}
@@ -39,8 +39,9 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="ln" style="flex:0 0 56px;display:none" aria-label="렌즈 바꾸기">🔄<br>렌즈</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
 
 <div id="start">
-  <h2 style="margin:0">부재 촬영 <span style="font-size:14px;color:#f2b705">v4 · 2026-12-14</span></h2>
-  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. <b>렌즈는 기본(1×)</b> — 광각(0.6×)이면 🔄로 바꾸세요. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 8장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
+  <h2 style="margin:0">부재 촬영 <span style="font-size:14px;color:#f2b705">v6 · 2026-12-14</span></h2>
+  <p>1. <b>마킹은 자동</b>: 담는 중에 분필 마킹(JMP3 ○○○)을 1~2초 가까이 비추면 알아서 골라 확대합니다. (직접 찍고 싶으면 🔖)<br>2. <b>렌즈는 기본(1×)</b> — 광각(0.6×)이면 🔄로 바꾸세요. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 8장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
+  <div id="rest" style="display:none;background:#2a2f36;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"></div>
   <button id="open">카메라 켜기</button>
   <p id="env" style="opacity:.7;font-size:13px"></p>
   <p id="err" style="color:#ff8a80"></p>
@@ -56,8 +57,8 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <script>
 {
 const $=s=>document.querySelector(s);
-const VER='v4 · 2026-12-14',PER=8,CAP=240,GAP=1200,LONG=1440;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
-let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
+const VER='v6 · 2026-12-14',PER=8,CAP=240,GAP=1200,LONG=1440;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
+let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,sharpTop=0,blurRun=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
 /* 단계 기록: 무엇이 됐고 무엇이 막혔는지 그대로 남김 (📋 버튼으로 보기) */
@@ -110,43 +111,101 @@ $('#mk').onclick=()=>{
   if(!stream)return;
   try{const W=v.videoWidth,H=v.videoHeight,cx=W*0.2,cy=H*0.2,c=document.createElement('canvas');c.width=cw;c.height=ch;
     c.getContext('2d').drawImage(v,cx,cy,W*0.6,H*0.6,0,0,cw,ch);
-    c.toBlob(b=>{if(!b){log('마킹 저장 실패','e');return}markF={b,sec:'마킹'};$('#mk').style.background='#2fae62';$('#mk').innerHTML='🔖<br>✓';
+    c.toBlob(b=>{if(!b){log('마킹 저장 실패','e');return}markF={b,sec:'마킹'};dbPut('mark',markF);$('#mk').style.background='#2fae62';$('#mk').innerHTML='🔖<br>✓';
       $('#done').disabled=false;try{navigator.vibrate&&navigator.vibrate([30,40,30])}catch(e){}log(`마킹 사진 담음 (원본 ${W}×${H}의 가운데 60%) · ${(b.size/1024|0)}KB`,'o');$('#st').textContent='마킹 ✓ · 이제 ▶ 담기 시작'},'image/jpeg',0.92);
   }catch(e){log('마킹 실패: '+e.message,'e')}
 };
 function showCnt(){const n=frames.length,b=Math.max(1,Math.ceil(n/PER)),e=t0?Math.round((performance.now()-t0)/1000):0;
-  $('#cnt').textContent=`${n}장 · 묶음 ${b} (${n%PER||(n?PER:0)}/${PER})`;$('#el').textContent=`${markF?'마킹 ✓':'마킹 없음'} · ${Math.floor(e/60)}:${String(e%60).padStart(2,'0')} · 흔들림 ${skipB} · 비슷함 ${skipD} 버림`}
+  $('#cnt').textContent=`${n}장 · 묶음 ${b} (${n%PER||(n?PER:0)}/${PER})`;$('#el').textContent=`${markF?'마킹 ✓(직접)':autoMark?'마킹 ✓(자동)':'마킹 찾는 중'} · ${Math.floor(e/60)}:${String(e%60).padStart(2,'0')} · 흔들림 ${skipB} · 비슷함 ${skipD} 버림`}
 setInterval(()=>{if(run)showCnt()},1000);
+/* ── 자동 보관: 찍은 장면을 폰 안(IndexedDB)에 바로 저장 → 페이지가 꺼지거나 새로고침돼도 이어서 ── */
+let DB=null;
+function dbOpen(){return new Promise(ok=>{try{const r=indexedDB.open('steelcam',1);r.onupgradeneeded=()=>{r.result.createObjectStore('f')};r.onsuccess=()=>{DB=r.result;ok(DB)};r.onerror=()=>ok(null)}catch(e){ok(null)}})}
+function dbDo(mode,fn){return new Promise(ok=>{if(!DB)return ok(null);try{const t=DB.transaction('f',mode),st=t.objectStore('f');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ok(null)}catch(e){ok(null)}})}
+const dbPut=(k,v)=>dbDo('readwrite',st=>st.put(v,k));
+const dbClear=()=>dbDo('readwrite',st=>st.clear());
+async function dbLoad(){const ks=await dbDo('readonly',st=>st.getAllKeys())||[];const vs=await dbDo('readonly',st=>st.getAll())||[];const m={};ks.forEach((k,i)=>m[k]=vs[i]);return m}
+(async()=>{await dbOpen();if(!DB){log('자동 보관 안 됨(이 브라우저)');return}
+  const m=await dbLoad();const fs=Object.keys(m).filter(k=>k.startsWith('f')).length;
+  if(fs||m.mark||m.auto){const meta=m.meta||{};$('#rest').style.display='';
+    $('#rest').innerHTML=`지난 촬영이 남아 있습니다: <b>${fs}장</b>${m.mark||m.auto?' · 마킹 있음':''}${meta.t?' · '+meta.t:''}<br><button id="rs1" style="margin-top:8px">이어서 하기</button> <button id="rs2" style="margin-top:8px;background:#555">지우고 새로</button>`;
+    $('#rs1').onclick=async()=>{frames=Object.keys(m).filter(k=>k.startsWith('f')).sort().map(k=>m[k]);markF=m.mark||null;autoMark=m.auto||null;autoScore=meta.as||0;t0=0;
+      frames.forEach(f=>{const im=document.createElement('img');im.src=URL.createObjectURL(f.b);$('#strip').append(im)});
+      if(markF){$('#mk').style.background='#2fae62';$('#mk').innerHTML='🔖<br>✓'}
+      $('#rest').innerHTML=`${frames.length}장 불러옴 → 카메라를 켜고 이어서 담거나 바로 [✔ 완료]`;$('#done').disabled=!frames.length;showCnt();log(`지난 촬영 ${frames.length}장 불러옴`,'o')};
+    $('#rs2').onclick=async()=>{await dbClear();$('#rest').style.display='none';log('지난 촬영 지움')};
+    log(`지난 촬영 ${fs}장 남아 있음`)}
+})();
+const saveMeta=()=>dbPut('meta',{t:new Date().toLocaleString('ko-KR'),as:autoScore});
+/* ── 화면 꺼짐 방지 ── */
+let wl=null;
+async function wakeOn(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+/* 마킹 자동 찾기: 어두운 강판 위 하얗고 가는 분필 선이 가장 많이 모인 장면을 골라, 그 부분을 원본 해상도로 잘라 둠 */
+const CW=240,CH=Math.round(240*9/16);const cc=document.createElement('canvas');const cg=cc.getContext('2d',{willReadFrequently:true});
+let autoMark=null,autoScore=0,tk=0;
+function chalkScan(){
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const w=vw>=vh?CW:Math.round(CW*vw/vh),h=vw>=vh?Math.round(CW*vh/vw):CW;
+  cc.width=w;cc.height=h;cg.drawImage(v,0,0,w,h);const d=cg.getImageData(0,0,w,h).data;
+  const L=new Float32Array(w*h),S=new Float64Array((w+1)*(h+1));
+  for(let i=0;i<w*h;i++){L[i]=(d[4*i]+d[4*i+1]+d[4*i+2])/3}
+  for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=L[y*w+x];S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+r}}
+  /* 가는 밝은 선만: 3×3 열림(opening)을 뺀 값(top-hat)이 큰 곳 = 분필 획. 볼트 구멍 같은 덩어리는 빠짐 */
+  const E=new Float32Array(w*h),O=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){let mn=255;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=L[(y+j)*w+x+i];if(t<mn)mn=t}E[y*w+x]=mn}
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){let mx=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=E[(y+j)*w+x+i];if(t>mx)mx=t}O[y*w+x]=mx}
+  const R=5,G=8,gw=Math.ceil(w/G),gh=Math.ceil(h/G),cnt=new Uint16Array(gw*gh);let tot=0;
+  for(let y=R;y<h-R;y++)for(let x=R;x<w-R;x++){const i=y*w+x,l=L[i];if(l<100||l-O[i]<=35)continue;
+    const r_=d[4*i],g_=d[4*i+1],b_=d[4*i+2];if(Math.max(r_,g_,b_)-Math.min(r_,g_,b_)>=50)continue;
+    const x0=x-R,x1=x+R+1,y0=y-R,y1=y+R+1,m=(S[y1*(w+1)+x1]-S[y0*(w+1)+x1]-S[y1*(w+1)+x0]+S[y0*(w+1)+x0])/((2*R+1)**2);
+    if(m<120){cnt[Math.floor(y/G)*gw+Math.floor(x/G)]++;tot++}}
+  if(tot<20)return;
+  let bi=0;for(let i=1;i<cnt.length;i++)if(cnt[i]>cnt[bi])bi=i;
+  const bx=bi%gw,by=Math.floor(bi/gw);let sc=0,X0=bx,X1=bx,Y0=by,Y1=by;
+  for(let yy=Math.max(0,by-4);yy<=Math.min(gh-1,by+4);yy++)for(let xx=Math.max(0,bx-4);xx<=Math.min(gw-1,bx+4);xx++){const c=cnt[yy*gw+xx];if(c>1){sc+=c;X0=Math.min(X0,xx);X1=Math.max(X1,xx);Y0=Math.min(Y0,yy);Y1=Math.max(Y1,yy)}}
+  if(sc<=autoScore*1.05||sc<30)return;
+  /* 원본에서 잘라내기: 찾은 영역 + 여유, 최소 화면의 40% */
+  /* 중심 = 화면 전체 분필 획의 무게중심(글씨+구멍 표시 모두 포함), 크기 = 화면의 65% 이상 */
+  let sx_=0,sy_=0,sn=0;for(let yy=0;yy<gh;yy++)for(let xx=0;xx<gw;xx++){const c=cnt[yy*gw+xx];if(c>1){sx_+=c*(xx+.5);sy_+=c*(yy+.5);sn+=c}}
+  const k=vw/w;let cx=sx_/sn*G*k,cy=sy_/sn*G*k,bw=Math.max((X1-X0+1)*G*k*1.8,vw*0.65),bh=Math.max((Y1-Y0+1)*G*k*1.8,vh*0.65);
+  const ar=cw/ch;if(bw/bh>ar)bh=bw/ar;else bw=bh*ar;bw=Math.min(bw,vw);bh=Math.min(bh,vh);
+  const sx=Math.min(Math.max(0,cx-bw/2),vw-bw),sy=Math.min(Math.max(0,cy-bh/2),vh-bh);
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(v,sx,sy,bw,bh,0,0,cw,ch);
+  const sec=t0?((performance.now()-t0)/1000).toFixed(1):'0';autoScore=sc;
+  c.toBlob(b=>{if(!b)return;const first=!autoMark;autoMark={b,sec:'마킹(자동)',auto:true};dbPut('auto',autoMark);saveMeta();if(first){try{navigator.vibrate&&navigator.vibrate([20,30,20])}catch(e){}}
+    log(`마킹 후보 ${first?'찾음':'더 선명한 것으로 바꿈'} (${sec}초, 분필 점수 ${sc})`,'o');showCnt()},'image/jpeg',0.92);
+}
 function tick(){
   if(!run||!stream)return;
+  if(!markF&&autoScore<400&&(++tk%3===0)){try{chalkScan()}catch(e){log('마킹 찾기 오류: '+e.message,'e')}}
   try{g.drawImage(v,0,0,cw,ch)}catch(e){log('화면 읽기 실패: '+e.message,'e');return}
-  const s=sharp();sharpAvg=sharpAvg?sharpAvg*0.9+s*0.1:s;const steady=s>=sharpAvg*0.95;
+  const s=sharp();sharpAvg=sharpAvg?sharpAvg*0.9+s*0.1:s;sharpTop=Math.max(s,sharpTop*0.997);/* 걸으면서 계속 흔들리면 평균도 같이 떨어지므로, 최근 가장 선명했던 값의 55% 아래는 버림 */const steady=s>=sharpAvg*0.95&&s>=sharpTop*0.55;if(!steady){blurRun++;if(blurRun===8)$('#st').textContent='흔들림 — 잠깐 멈추세요'}else blurRun=0;
   $('#mi').style.width=Math.min(100,s/(sharpAvg*1.3||1)*100)+'%';
   const now=performance.now();if(now-lastT<GAP){$('#st').textContent='다음 장면 준비';return}
   if(!steady){skipB++;$('#st').textContent='흔들림 · 천천히';return}
   const th=thumb();let df=99;if(lastTh){df=0;for(let i=0;i<th.length;i++)df+=Math.abs(th[i]-lastTh[i]);df/=th.length}
   if(df<10){skipD++;$('#st').textContent='비슷한 장면 · 이동하세요';return}
   const sec=((now-t0)/1000).toFixed(1),no=frames.length+1;
-  cv.toBlob(b=>{if(!b){log('장면 저장 실패','e');return}frames.push({b,sec,no});const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
+  cv.toBlob(b=>{if(!b){log('장면 저장 실패','e');return}frames.push({b,sec,no});dbPut('f'+String(no).padStart(4,'0'),{b,sec,no});saveMeta();const im=document.createElement('img');im.src=URL.createObjectURL(b);$('#strip').append(im);im.scrollIntoView({inline:'end'});
     showCnt();$('#done').disabled=false;const sr=$('#strip');while(sr.children.length>24){URL.revokeObjectURL(sr.firstChild.src);sr.firstChild.remove()}
     if(frames.length%PER===0)log(`묶음 ${frames.length/PER} 채움 (${PER}장) → 다음 묶음 시작`,'o');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
     log(`담음 #${no} (${sec}초) 선명도 ${s.toFixed(0)}/평균 ${sharpAvg.toFixed(0)} 변화 ${df===99?'-':df.toFixed(0)} · ${(b.size/1024|0)}KB`,'o');
     if(frames.length>=CAP){stop();log(CAP+'장 (최대) → [✔ 완료]를 누르고 새로 시작하세요','e')}},'image/jpeg',0.85);
   lastT=now;lastTh=th;$('#st').textContent='담음 ✓';
 }
-function start(){if(!stream)return;if(!markF&&!frames.length)log('마킹 사진 없이 시작 (부재 판정이 추정이 될 수 있음)','e');run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);log('담기 시작')}
-function stop(){if(!run)return;run=false;clearInterval(timer);$('#go').classList.remove('on');$('#go').textContent='▶ 계속';$('#st').textContent='멈춤';log(`멈춤 · 지금까지 ${frames.length}장 (흔들림 ${skipB}회 · 비슷함 ${skipD}회 건너뜀)`)}
+function start(){if(!stream)return;run=true;if(!t0)t0=performance.now();$('#go').classList.add('on');$('#go').textContent='⏸ 멈춤';timer=setInterval(tick,300);wakeOn();log('담기 시작 (화면 꺼짐 방지'+('wakeLock' in navigator?' 켜짐)':' 미지원 — 화면 자동꺼짐 시간을 늘려 두세요)'))}
+function stop(){if(!run)return;run=false;clearInterval(timer);wakeOff();$('#go').classList.remove('on');$('#go').textContent='▶ 계속';$('#st').textContent='멈춤';log(`멈춤 · 지금까지 ${frames.length}장 (흔들림 ${skipB}회 · 비슷함 ${skipD}회 건너뜀)`)}
 $('#go').onclick=()=>run?stop():start();
-$('#cl').onclick=()=>{stop();frames=[];markF=null;$('#mk').style.background='';$('#mk').innerHTML='🔖<br>마킹';lastTh=null;t0=0;skipB=skipD=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#el').textContent='';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
+$('#cl').onclick=()=>{stop();dbClear();frames=[];markF=null;autoMark=null;autoScore=0;$('#mk').style.background='';$('#mk').innerHTML='🔖<br>마킹';lastTh=null;t0=0;skipB=skipD=0;sharpTop=0;blurRun=0;$('#strip').innerHTML='';$('#cnt').textContent='0장';$('#el').textContent='';$('#done').disabled=true;$('#go').textContent='▶ 담기 시작';log('지움')};
 /* 합친 사진: 2열 격자, 칸마다 번호·촬영 시점. 맨 위 1줄 픽셀에 장수·칸 크기(부재 확인 페이지가 다시 나눌 때 씀) */
 async function makeSheet(part,k,K){
   /* 묶음마다 맨 앞에 마킹 칸을 다시 넣음 → 사진 1장만 봐도 어느 부재인지 앎 */
   const tiles=(markF?[markF]:[]).concat(part.map(p=>p));
   const cols=2,rows=Math.ceil(tiles.length/cols),c=document.createElement('canvas');c.width=cols*cw;c.height=1+rows*ch;const x=c.getContext('2d');
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
-  for(let i=0;i<tiles.length;i++){const im=new Image();im.src=URL.createObjectURL(tiles[i].b);await im.decode();URL.revokeObjectURL(im.src);
-    const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);
-    const lb=tiles[i]===markF?`마킹 · 묶음 ${k}/${K}`:`#${tiles[i].no} ${tiles[i].sec}s`;
+  for(let i=0;i<tiles.length;i++){let im;try{im=await createImageBitmap(tiles[i].b)}catch(e){im=new Image();im.src=URL.createObjectURL(tiles[i].b);await im.decode();URL.revokeObjectURL(im.src)}
+    const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);if(im.close)im.close();
+    const lb=tiles[i]===markF?`${markF.auto?'마킹(자동)':'마킹'} · 묶음 ${k}/${K}`:`#${tiles[i].no} ${tiles[i].sec}s`;
     const fs=Math.round(cw/20);x.font=`bold ${fs}px sans-serif`;const tw=x.measureText(lb).width;x.fillStyle='#000a';x.fillRect(X+6,Y+6,tw+16,fs*1.5);x.fillStyle='#ffd166';x.fillText(lb,X+14,Y+6+fs*1.15);
     if(i===0){const f2=Math.round(cw/30);x.font=`bold ${f2}px sans-serif`;const vt='cam '+VER,vw=x.measureText(vt).width;x.fillStyle='#000a';x.fillRect(X+cw-vw-22,Y+ch-f2*1.9,vw+16,f2*1.5);x.fillStyle='#fff';x.fillText(vt,X+cw-vw-14,Y+ch-f2*0.75)}}
   const id=x.createImageData(4,1),p=[[83,84,76],[tiles.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
@@ -155,7 +214,7 @@ async function makeSheet(part,k,K){
 }
 let sheets=[];
 $('#done').onclick=async()=>{
-  stop();if(!frames.length&&!markF)return;
+  stop();if(!markF&&autoMark){markF=autoMark;log('자동으로 찾은 마킹 사진을 씁니다','o')}if(!frames.length&&!markF)return;
   const K=Math.max(1,Math.ceil(frames.length/PER));sheets=[];$('#sheets').innerHTML='';
   const stamp=new Date().toTimeString().slice(0,5).replace(':','');
   for(let k=1;k<=K;k++){
@@ -178,7 +237,8 @@ function saveOne(f){try{const a=document.createElement('a');a.href=URL.createObj
 $('#dl').onclick=()=>{sheets.forEach((f,i)=>setTimeout(()=>saveOne(f),i*700))};
 $('#sh').onclick=async()=>{try{await navigator.share({files:sheets,title:'부재 촬영'});log(`공유 완료 (${sheets.length}장)`,'o')}catch(e){log('공유 취소/실패: '+(e.name||'')+' '+(e.message||''),e.name==='AbortError'?'':'e')}};
 $('#back').onclick=()=>{$('#out').style.display='none'};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();log('화면 벗어남 → 멈춤')}});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden){stop();log('화면 벗어남 → 멈춤 (찍은 장면은 보관됨)')}
+  else if(stream){const tr=stream.getVideoTracks()[0];if(!tr||tr.readyState==='ended'||v.paused){try{await openCam(camI>=0&&cams[camI]?cams[camI].deviceId:undefined);log('돌아옴 → 카메라 다시 켬','o')}catch(e){log('카메라 다시 켜기 실패: '+e.message,'e')}}}});
 window.addEventListener('error',e=>log('오류: '+e.message,'e'));
 }
 </script></body></html>
