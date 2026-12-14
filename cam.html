@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>부재 촬영</title>
+<title>부재 촬영 v4</title>
 <style>
 :root{--ok:#2fae62;--acc:#f2b705;--ng:#ff6b6b}
 *{box-sizing:border-box}
@@ -12,7 +12,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #st{font-size:14px;font-weight:700;text-align:right}
 #meter{position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 52px);height:8px;border-radius:9px;background:#fff3;overflow:hidden}
 #meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-#log{position:fixed;left:8px;right:8px;top:calc(max(env(safe-area-inset-top),10px) + 68px);max-height:34vh;overflow:auto;background:#000b;border-radius:10px;padding:6px 8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;display:none}
+#log{position:fixed;left:8px;right:8px;top:calc(max(env(safe-area-inset-top),10px) + 84px);max-height:34vh;overflow:auto;background:#000b;border-radius:10px;padding:6px 8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;display:none}
 #log.on{display:block}
 #log .e{color:var(--ng)}#log .o{color:#7CFC9A}
 #strip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);display:flex;gap:4px;overflow-x:auto;padding:0 8px}
@@ -33,13 +33,14 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <video id="v" playsinline muted autoplay></video>
 <div id="top"><div><div id="cnt">0장</div><div id="el" style="font-size:12px;opacity:.85"></div></div><div id="st">대기</div></div>
 <div id="meter"><i id="mi"></i></div>
+<div id="lens" style="position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 64px);font-size:12px;color:#ccc;text-shadow:0 0 3px #000"></div>
 <pre id="log"></pre>
 <div id="strip"></div>
-<div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
+<div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="ln" style="flex:0 0 56px;display:none" aria-label="렌즈 바꾸기">🔄<br>렌즈</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
 
 <div id="start">
-  <h2 style="margin:0">부재 촬영</h2>
-  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 12장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
+  <h2 style="margin:0">부재 촬영 <span style="font-size:14px;color:#f2b705">v4 · 2026-12-14</span></h2>
+  <p>1. 먼저 <b>[🔖 마킹]</b>: 분필 마킹(JMP3 ○○○)을 화면 가운데에 크게 두고 누르세요.<br>2. <b>렌즈는 기본(1×)</b> — 광각(0.6×)이면 🔄로 바꾸세요. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 8장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
   <button id="open">카메라 켜기</button>
   <p id="env" style="opacity:.7;font-size:13px"></p>
   <p id="err" style="color:#ff8a80"></p>
@@ -47,7 +48,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 
 <div id="out">
   <p class="big">[공유] → Claude 앱 선택 (사진 전부 한 번에)</p>
-  <p>12장씩 묶인 사진 여러 장이 만들어집니다. 전부 Claude 채팅에 보내면 IFC 모델과 맞춰 한 번에 판정합니다.</p>
+  <p>8장씩 묶인 사진 여러 장이 만들어집니다. 전부 Claude 채팅에 보내면 IFC 모델과 맞춰 한 번에 판정합니다.</p>
   <div id="sheets"></div>
   <p id="outInfo" style="opacity:.75;font-size:13px"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="sh" style="background:#1f6feb">공유 (Claude·갤러리)</button><button id="dl">전부 파일로 저장</button><button id="back" style="background:#ffffff26">촬영으로 돌아가기</button></div>
@@ -55,7 +56,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <script>
 {
 const $=s=>document.querySelector(s);
-const PER=12,CAP=360,GAP=1200,LONG=960;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
+const VER='v4 · 2026-12-14',PER=8,CAP=240,GAP=1200,LONG=1440;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
 let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
@@ -65,7 +66,7 @@ function log(t,k){const L=$('#log'),s=document.createElement('span');if(k)s.clas
 $('#lg').onclick=()=>$('#log').classList.toggle('on');
 const ua=navigator.userAgent,br=/KAKAOTALK/i.test(ua)?'카카오톡 브라우저':/SamsungBrowser/.test(ua)?'삼성 인터넷':/Chrome\//.test(ua)?'크롬':'기타 브라우저';
 $('#env').textContent=`${br} · ${location.protocol==='https:'?'https':'⚠ https 아님'} · 카메라 기능 ${navigator.mediaDevices?.getUserMedia?'있음':'없음'}`;
-log(`시작 · ${br} · ${location.protocol}`);
+log(`시작 · 카메라 ${VER} · ${br} · ${location.protocol}`);
 /* 카카오톡 안 브라우저는 사진 저장·공유가 막혀 있어 크롬(기본 브라우저)으로 넘김 */
 const toExt=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
 if(br==='카카오톡 브라우저'){
@@ -73,14 +74,33 @@ if(br==='카카오톡 브라우저'){
   $('#start').insertBefore(p,$('#open'));$('#ext').onclick=toExt;
   log('카카오톡 브라우저 → 크롬으로 넘기기 시도');try{if(!sessionStorage.getItem('ext')){sessionStorage.setItem('ext','1');setTimeout(toExt,300)}}catch(e){}
 }
+/* 렌즈: 뒤 카메라가 여러 개면 기본(1×)을 고르고, [🔄 렌즈]로 바꿀 수 있게 함. 광각(0.6×)은 끝쪽이 휘어 겹치기·판정이 어긋남 */
+let cams=[],camI=-1;
+const isWide=l=>/ultra|wide|광각|0\.5|0\.6|camera2 2|camera 2/i.test(l||'');
+async function openCam(id){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const vc=id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}};
+  stream=await navigator.mediaDevices.getUserMedia({video:{...vc,width:{ideal:1920},height:{ideal:1080}},audio:false});
+  v.srcObject=stream;await v.play();
+  const tr=stream.getVideoTracks()[0];let zt='';
+  try{const c=tr.getCapabilities?tr.getCapabilities():{};if(c.zoom&&c.zoom.min<1){await tr.applyConstraints({advanced:[{zoom:1}]});zt=' · 줌 1×로 맞춤'}else if(c.zoom)zt=` · 줌 ${tr.getSettings().zoom??'-'}`}catch(e){zt=' · 줌 설정 불가'}
+  const s=Math.min(1,LONG/Math.max(v.videoWidth,v.videoHeight));cw=Math.round(v.videoWidth*s);ch=Math.round(v.videoHeight*s);cv.width=cw;cv.height=ch;
+  const lb=tr.label||'(이름 없음)';$('#lens').textContent=(isWide(lb)?'⚠ 광각 같음 → 🔄로 바꾸세요 · ':'렌즈: ')+lb;$('#lens').style.color=isWide(lb)?'#ff8a80':'#ccc';
+  log(`카메라 켜짐 [${lb}] ${v.videoWidth}×${v.videoHeight} → 저장 ${cw}×${ch}${zt}`,'o');
+}
 $('#open').onclick=async()=>{
   log('카메라 권한 요청');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    v.srcObject=stream;await v.play();
-    const s=Math.min(1,LONG/Math.max(v.videoWidth,v.videoHeight));cw=Math.round(v.videoWidth*s);ch=Math.round(v.videoHeight*s);cv.width=cw;cv.height=ch;
-    $('#start').style.display='none';log(`카메라 켜짐 ${v.videoWidth}×${v.videoHeight} → 저장 크기 ${cw}×${ch}`,'o');
+  try{await openCam();
+    try{cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!/front|user|전면/i.test(d.label));
+      log('뒤 카메라 '+cams.length+'개: '+cams.map(d=>d.label||'?').join(' / '));
+      const cur=stream.getVideoTracks()[0].label;camI=cams.findIndex(d=>d.label===cur);
+      if(isWide(cur)){const k=cams.findIndex(d=>!isWide(d.label));if(k>=0){camI=k;await openCam(cams[k].deviceId);log('광각이라 기본 렌즈로 바꿈')}}
+    }catch(e){log('카메라 목록 못 읽음: '+e.message)}
+    $('#ln').style.display=cams.length>1?'':'none';
+    $('#start').style.display='none';
   }catch(e){const m=`카메라 실패: ${e.name||''} ${e.message||e}`;$('#err').textContent=m+(br==='카카오톡 브라우저'?' · 카카오톡에서 안 되면 오른쪽 위 ⋮ → 다른 브라우저로 열기':'');log(m,'e')}
 };
+$('#ln').onclick=async()=>{if(run||cams.length<2)return;camI=(camI+1)%cams.length;try{await openCam(cams[camI].deviceId)}catch(e){log('렌즈 바꾸기 실패: '+e.message,'e')}};
 function sharp(){const w=cw>>1,h=ch>>1,d=g.getImageData(cw>>2,ch>>2,w,h).data;let s=0,n=0;
   for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,l=d[i]+d[i+1]+d[i+2];s+=Math.abs(l-(d[i+4]+d[i+5]+d[i+6]))+Math.abs(l-(d[i+w*4]+d[i+w*4+1]+d[i+w*4+2]));n++}return s/n}
 function thumb(){sg.drawImage(cv,0,0,64,36);const d=sg.getImageData(0,0,64,36).data,o=new Float32Array(2304);for(let i=0;i<2304;i++)o[i]=(d[4*i]+d[4*i+1]+d[4*i+2])/3;return o}
@@ -127,7 +147,8 @@ async function makeSheet(part,k,K){
   for(let i=0;i<tiles.length;i++){const im=new Image();im.src=URL.createObjectURL(tiles[i].b);await im.decode();URL.revokeObjectURL(im.src);
     const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);
     const lb=tiles[i]===markF?`마킹 · 묶음 ${k}/${K}`:`#${tiles[i].no} ${tiles[i].sec}s`;
-    x.font='bold 26px sans-serif';const tw=x.measureText(lb).width;x.fillStyle='#000a';x.fillRect(X+6,Y+6,tw+16,40);x.fillStyle='#ffd166';x.fillText(lb,X+14,Y+36)}
+    const fs=Math.round(cw/20);x.font=`bold ${fs}px sans-serif`;const tw=x.measureText(lb).width;x.fillStyle='#000a';x.fillRect(X+6,Y+6,tw+16,fs*1.5);x.fillStyle='#ffd166';x.fillText(lb,X+14,Y+6+fs*1.15);
+    if(i===0){const f2=Math.round(cw/30);x.font=`bold ${f2}px sans-serif`;const vt='cam '+VER,vw=x.measureText(vt).width;x.fillStyle='#000a';x.fillRect(X+cw-vw-22,Y+ch-f2*1.9,vw+16,f2*1.5);x.fillStyle='#fff';x.fillText(vt,X+cw-vw-14,Y+ch-f2*0.75)}}
   const id=x.createImageData(4,1),p=[[83,84,76],[tiles.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
   p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
   return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.88));
@@ -150,7 +171,7 @@ $('#done').onclick=async()=>{
   }
   const can=!!(navigator.canShare&&sheets.length&&navigator.canShare({files:sheets}));$('#sh').style.display=can?'':'none';
   log('공유 기능 '+(can?`있음 (${sheets.length}장 한 번에)`:'없음 (사진마다 길게 눌러 저장 또는 화면 캡처)'));
-  $('#outInfo').textContent=`${frames.length}장 → 사진 ${sheets.length}장 · ${markF?'마킹 포함':'마킹 없음'} · ${new Date().toLocaleString('ko-KR')} · ${br}`;
+  $('#outInfo').textContent=`카메라 ${VER} · ${frames.length}장 → 사진 ${sheets.length}장 · ${markF?'마킹 포함':'마킹 없음'} · ${new Date().toLocaleString('ko-KR')} · ${br}`;
   $('#out').style.display='flex';$('#out').scrollTop=0;
 };
 function saveOne(f){try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();log(`저장 요청: ${f.name} → 내 파일 > 다운로드`)}catch(e){log('파일 저장 실패: '+e.message,'e')}}
