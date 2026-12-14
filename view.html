@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부재 판정 보기 v3</title>
+<style>
+:root{--bg:#0F1216;--main:#4FC3F7;--ink:#E8EDF2;--ok:#2FD27A;--ng:#FF5D5D;--panel:#1a1f26;--rule:#2f3742;--mute:#93a1b0;--idle:#4a525c;--na:#262c34}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lab{color:var(--mute);font-size:14px;margin:0}.mk{font-size:40px;font-weight:800;line-height:1.1;margin:2px 0 0}
+.tag{display:inline-block;background:var(--panel);border-radius:10px;padding:3px 10px;font-size:14px;margin-right:6px}
+.cf{display:flex;align-items:center;gap:12px;margin:12px 0}.cf .bar{flex:1;height:12px;border-radius:6px;background:var(--panel);overflow:hidden}.cf i{display:block;height:100%;width:0;background:var(--main);transition:width .8s}
+.cnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.cnt div{background:var(--panel);border-radius:12px;padding:8px 0;color:var(--mute);font-size:13px}.cnt b{display:block;font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cnt .ok b{color:var(--ok)}.cnt .uc b{color:var(--main)}.cnt .ng b{color:var(--ng)}
+.face{margin-top:14px}.face h3{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}
+svg{width:100%;height:auto;display:block}
+.cap{min-height:62px;margin:12px 0 6px;font-size:20px;font-weight:600;line-height:1.35}
+.log{background:var(--panel);border-radius:12px;padding:10px 12px;max-height:220px;overflow:auto;font-size:14px;color:#c9d3dc}.log p{margin:0 0 4px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button{background:#2a323d;color:var(--ink);border:0;border-radius:10px;padding:10px 16px;font-size:15px;min-height:44px}button.pri{background:#1f7ae0}
+.met{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.met div{background:var(--panel);border-radius:12px;padding:12px}.met b{display:block;font-size:30px}.met span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}.hl{margin-top:14px}.hl h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}.hr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--panel);margin-bottom:6px;font-size:14px}.hr span{color:var(--mute);font-size:13px}.chip{padding:2px 10px;border-radius:10px;font-size:13px;background:#2a323d;color:var(--mute)}.chip.ok{background:var(--ok);color:#0b1a10}.chip.ng{background:var(--ng);color:#200}.chip.uc{background:var(--main);color:#06202b}textarea{width:100%;min-height:90px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:8px;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="wrap">
+ <div class="top"><div><p class="lab">부재 판정 보기 · view v3</p><h1 class="mk" id="mk">-</h1></div><div id="tags"></div></div>
+ <div class="cf"><span class="lab">확신</span><div class="bar"><i id="cf"></i></div><b id="cfn">0%</b></div>
+ <div class="cnt"><div class="ok"><b id="nok">0</b>있음</div><div class="ng"><b id="nng">0</b>없음</div><div class="uc"><b id="nuc">0</b>애매</div><div><b id="nna">0</b>아직·못 봄</div></div>
+ <p class="cap" id="cap">판정 링크를 여는 중…</p>
+ <div class="face"><h3 id="ha">A면 정면 (끝① 왼쪽) · 위 = 상부</h3><svg id="sa" viewBox="0 0 1000 250"></svg></div>
+ <div class="face"><h3 id="hb">B면 (같은 방향으로 펼침, 끝① 왼쪽)</h3><svg id="sb" viewBox="0 0 1000 200"></svg></div>
+ <div class="hl" id="hlw" style="display:none"><h3 id="hlh">홀 패턴</h3><div id="hl"></div></div>
+ <div class="met" id="met"></div>
+ <div class="ctl"><button class="pri" id="play">▶ 다시 재생</button><button id="sk">결과만 보기</button></div>
+ <div class="log" id="log"></div>
+ <p class="note" id="nt"></p>
+ <details style="margin-top:10px"><summary class="note">판정 코드 직접 붙여넣기</summary><textarea id="ta" placeholder="Claude가 준 링크 또는 코드"></textarea><button id="go">보기</button></details>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),COL={ok:'var(--ok)',uc:'var(--main)',ng:'var(--ng)',na:'var(--na)',look:'var(--ink)'};
+let D=null,timer=[],els={};
+function dec(s){s=s.trim();const h=s.indexOf('#');if(h>=0)s=s.slice(h+1);s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))}
+function draw(){
+ const L=D.L,H=D.H,X=x=>20+(x+L/2)/L*960,Ya=y=>215-y/(H*1.25)*190,Yb=y=>185-y/(H*1.25)*160;
+ const body=(Y,top)=>`<rect x="20" y="${Y(H)}" width="960" height="${Y(0)-Y(H)}" rx="3" fill="var(--panel)"/><rect x="20" y="${Y(H)}" width="960" height="4" fill="var(--rule)"/><rect x="20" y="${Y(0)-4}" width="960" height="4" fill="var(--rule)"/>`;
+ let a=body(Ya),b=body(Yb);els={};
+ for(const p of D.P){const[id,x0,x1,y0,y1,s]=p;const w=Math.max(X(x1)-X(x0),4);
+  if(s==='A'||s==='T'||s==='E'||s==='U'){const yy=s==='U'?[Ya(0),6]:[Ya(Math.min(y1,H*1.25)),Math.max(Ya(y0)-Ya(Math.min(y1,H*1.25)),4)];a+=`<rect data-id="${id}" x="${X(x0).toFixed(1)}" y="${yy[0].toFixed(1)}" width="${w.toFixed(1)}" height="${yy[1].toFixed(1)}" rx="1.5" fill="var(--idle)"><title>${id}</title></rect>`}
+  else{b+=`<rect data-id="${id}" x="${X(x0).toFixed(1)}" y="${Yb(Math.min(y1,H)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(Yb(y0)-Yb(Math.min(y1,H)),4).toFixed(1)}" rx="1.5" fill="var(--idle)"><title>${id}</title></rect>`}}
+ const HG=D.HG||[];HG.forEach((g,gi)=>{let q="";for(const p of g[6]){const x=X(p[0]*10),y=p[2]==="z"?Ya(p[1]*10):(p[1]*10>H/2?Ya(H)+2:Ya(0)-2);q+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p[2]==="z"?2.4:1.8}" fill="var(--idle)" stroke="var(--bg)" stroke-width=".6"/>`}a+=`<g data-hg="${gi}">${q}</g>`});
+ a+=`<rect id="scan" x="0" y="10" width="5" height="210" rx="2" fill="var(--ink)" opacity="0"/><text x="22" y="246" fill="#ff8a80" font-size="14">끝①</text><text x="978" y="246" fill="#ff8a80" font-size="14" text-anchor="end">끝②</text>`;
+ $('#sa').innerHTML=a;$('#sb').innerHTML=b;
+ document.querySelectorAll('rect[data-id]').forEach(r=>els[r.dataset.id]=r);
+ window._X=X;window._hd={};
+ const hl=$('#hl');hl.innerHTML='';(D.HG||[]).forEach((g,gi)=>{const d=document.createElement('div');d.className='hr';d.innerHTML='<div><b></b><br><span></span></div><span class="chip">대기</span>';d.querySelector('b').textContent=g[0];d.querySelector('div span').textContent=g[1]+'개 · '+g[2]+' · Ø'+g[3]+(g[5]?' · '+g[5]:'');hl.append(d);window._hd[gi]=d});
+ $('#hlw').style.display=(D.HG&&D.HG.length)?'block':'none';$('#hlh').textContent='홀 패턴 '+((D.HG||[]).length)+'무리'+(D.hsrc==='bolt'?' · IFC 볼트 위치 기준(일부 빠질 수 있음)':'');
+}
+function hpaint(gi,st){const g=document.querySelector('[data-hg="'+gi+'"]'),c={ok:'var(--ok)',ng:'var(--ng)',uc:'var(--main)',na:'var(--na)'}[st]||'var(--idle)';if(g)g.querySelectorAll('circle').forEach(e=>e.setAttribute('fill',c));const d=window._hd[gi];if(d){const ch=d.querySelector('.chip');ch.className='chip '+st;ch.textContent={ok:'일치',ng:'불일치',uc:'애매',na:'못 봄'}[st]||'대기'}}
+function hstep(key){const HG=D.HG||[];if(key==='*na'){HG.forEach((g,i)=>{if(g[4]==='na')hpaint(i,'na')});return}const i=HG.findIndex(g=>g[0]===key);if(i>=0)hpaint(i,HG[i][4])}
+function paint(ids,st){for(const id of ids){const e=els[id];if(e){e.setAttribute('fill',COL[st]);e.dataset.st=st;e.style.opacity=1}}count()}
+function count(){const c={ok:0,uc:0,ng:0};for(const id in els){const s=els[id].dataset.st;if(c[s]!=null)c[s]++}$('#nok').textContent=c.ok;$('#nuc').textContent=c.uc;$('#nng').textContent=c.ng;$('#nna').textContent=D.P.length-c.ok-c.uc-c.ng}
+function cf(v){$('#cf').style.width=v+'%';$('#cfn').textContent=v+'%'}
+function log(s){const p=document.createElement('p');p.textContent=s;$('#log').prepend(p)}
+function scan(ids){const sc=$('#scan');const xs=ids.map(id=>D.P.find(p=>p[0]===id)).filter(Boolean).map(p=>(p[1]+p[2])/2);if(!xs.length||!sc){if(sc)sc.setAttribute('opacity',0);return}const x=window._X(xs.reduce((a,b)=>a+b,0)/xs.length);sc.setAttribute('x',(x-2.5).toFixed(1));sc.setAttribute('opacity',.8)}
+function reset(){timer.forEach(clearTimeout);timer=[];draw();cf(0);$('#log').innerHTML='';$('#met').style.display='none';for(const id in els){delete els[id].dataset.st}count()}
+function metrics(){const ok=+$('#nok').textContent,ng=+$('#nng').textContent,uc=+$('#nuc').textContent,n=D.P.length;
+ const HG=D.HG||[],hk=HG.filter(g=>g[4]==='ok'||g[4]==='ng').length,hn=HG.filter(g=>g[4]==='ng').length;
+ const m=[[D.cf+'%','식별 신뢰도'],[(ok+ng+uc)+'/'+n,'판정 범위 · 볼 수 있었던 부속'],[(ok+ng)+'/'+n,'확정 (있음·없음)'],[ok+'/'+(ok+ng),'도면 일치 · 없음 '+ng]].concat(HG.length?[[hk+'/'+HG.length,'홀 패턴 확인 · 불일치 '+hn]]:[]);
+ $('#met').innerHTML=m.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');$('#met').style.display='grid'}
+function play(fast){reset();const S=D.S;let t=0;
+ S.forEach((s,i)=>{const[txt,ids,st,c]=s,d=fast?0:t;
+  timer.push(setTimeout(()=>{$('#cap').textContent=txt;log(txt);if(ids&&ids.length&&!fast){ids.forEach(id=>{const e=els[id];if(e&&!e.dataset.st){e.setAttribute('fill',COL.look)}});scan(ids)}if(c!=null)cf(c)},d));
+  timer.push(setTimeout(()=>{if(ids&&ids.length)paint(ids,st);if(s[4])hstep(s[4]);scan([]);if(i===S.length-1){metrics()}},fast?0:d+(ids&&ids.length?700:0)));
+  t+=fast?0:Math.max(1400,600+txt.length*45)});
+ if(fast){S.forEach(s=>{if(s[1])paint(s[1],s[2]);if(s[4])hstep(s[4]);if(s[3]!=null)cf(s[3])});$('#cap').textContent=S[S.length-1][0];metrics()}}
+function load(code){try{D=dec(code)}catch(e){$('#cap').textContent='판정 코드를 읽지 못했습니다: '+e.message;return}
+ $('#mk').textContent=D.m+(D.n?' '+D.n:'');const TG=(D.p?['IFC '+D.p]:[]).concat(D.tags||[]);$('#tags').innerHTML=TG.map(t=>`<span class="tag"></span>`).join('');document.querySelectorAll('#tags .tag').forEach((e,i)=>e.textContent=TG[i]);
+ $('#nt').textContent=(D.note||'')+(D.at?' · 판정 '+D.at:'');play(false)}
+$('#play').onclick=()=>D&&play(false);$('#sk').onclick=()=>D&&play(true);$('#go').onclick=()=>load($('#ta').value);
+if(location.hash.length>2)load(location.hash);else $('#cap').textContent='Claude가 준 판정 링크로 열거나, 아래에 코드를 붙여넣으세요.';
+}
+</script></body></html>

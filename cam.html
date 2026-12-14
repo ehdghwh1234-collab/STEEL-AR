@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>부재 촬영 v6</title>
+<title>부재 촬영 v7</title>
 <style>
 :root{--ok:#2fae62;--acc:#f2b705;--ng:#ff6b6b}
 *{box-sizing:border-box}
@@ -36,11 +36,12 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <div id="lens" style="position:fixed;left:12px;right:12px;top:calc(max(env(safe-area-inset-top),10px) + 64px);font-size:12px;color:#ccc;text-shadow:0 0 3px #000"></div>
 <pre id="log"></pre>
 <div id="strip"></div>
-<div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="ln" style="flex:0 0 56px;display:none" aria-label="렌즈 바꾸기">🔄<br>렌즈</button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
+<div id="bar"><button id="mk" style="flex:0 0 72px">🔖<br>마킹</button><button id="go">▶ 담기 시작</button><button id="done" disabled>✔ 완료</button><button id="cl">지우기</button><button id="ln" style="flex:0 0 56px;display:none" aria-label="렌즈 바꾸기">🔄<br>렌즈</button><button id="ifb" style="flex:0 0 64px;font-size:13px" aria-label="IFC 바꾸기">IFC<br><b id="ifn">JMP</b></button><button id="lg" aria-label="단계 기록 보기">📋</button></div>
 
 <div id="start">
-  <h2 style="margin:0">부재 촬영 <span style="font-size:14px;color:#f2b705">v6 · 2026-12-14</span></h2>
-  <p>1. <b>마킹은 자동</b>: 담는 중에 분필 마킹(JMP3 ○○○)을 1~2초 가까이 비추면 알아서 골라 확대합니다. (직접 찍고 싶으면 🔖)<br>2. <b>렌즈는 기본(1×)</b> — 광각(0.6×)이면 🔄로 바꾸세요. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 8장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
+  <h2 style="margin:0">부재 촬영 <span style="font-size:14px;color:#f2b705">v7 · 2026-12-14</span></h2>
+  <div id="ifcw" style="margin:10px 0 4px;font-size:15px">IFC 고르기 <span style="opacity:.7;font-size:13px">(어느 공사 부재인지)</span><div id="ifcs" style="display:flex;gap:8px;margin-top:6px"></div></div>
+  <p>1. <b>마킹은 자동</b>: 담는 중에 분필 마킹(예: JMP3 MR3-12)을 1~2초 가까이 비추면 알아서 골라 확대합니다. (직접 찍고 싶으면 🔖)<br>2. <b>렌즈는 기본(1×)</b> — 광각(0.6×)이면 🔄로 바꾸세요. 부재를 따라 천천히 걷고, 스티프너 자리마다 1~2초 멈추세요. <b>시간 제한 없음</b> — 양면·양끝 다 찍어도 됩니다.<br>3. [✔ 완료] → 8장씩 묶인 사진 여러 장 → [공유]로 한 번에 Claude 채팅에 보내기.</p>
   <div id="rest" style="display:none;background:#2a2f36;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"></div>
   <button id="open">카메라 켜기</button>
   <p id="env" style="opacity:.7;font-size:13px"></p>
@@ -57,7 +58,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <script>
 {
 const $=s=>document.querySelector(s);
-const VER='v6 · 2026-12-14',PER=8,CAP=240,GAP=1200,LONG=1440;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
+const VER='v7 · 2026-12-14',PER=8,CAP=240,GAP=1200,LONG=1440;  /* PER장마다 합친 사진 1장, CAP장이면 자동 멈춤(메모리 보호) */
 let stream=null,run=false,frames=[],FR=null,lastT=0,lastTh=null,sharpAvg=0,sharpTop=0,blurRun=0,cw=0,ch=0,timer=0,t0=0,sheetBlob=null;
 const v=$('#v'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sg=sm.getContext('2d',{willReadFrequently:true});
@@ -67,7 +68,14 @@ function log(t,k){const L=$('#log'),s=document.createElement('span');if(k)s.clas
 $('#lg').onclick=()=>$('#log').classList.toggle('on');
 const ua=navigator.userAgent,br=/KAKAOTALK/i.test(ua)?'카카오톡 브라우저':/SamsungBrowser/.test(ua)?'삼성 인터넷':/Chrome\//.test(ua)?'크롬':'기타 브라우저';
 $('#env').textContent=`${br} · ${location.protocol==='https:'?'https':'⚠ https 아님'} · 카메라 기능 ${navigator.mediaDevices?.getUserMedia?'있음':'없음'}`;
-log(`시작 · 카메라 ${VER} · ${br} · ${location.protocol}`);
+const IFCS=[['jmp','JMP'],['simtech','심텍']];let IFC='jmp';try{IFC=localStorage.getItem('steelcam_ifc')||'jmp'}catch(e){}
+if(!IFCS.some(x=>x[0]===IFC))IFC='jmp';
+const ifcName=()=>IFCS.find(x=>x[0]===IFC)[1];
+function setIfc(c){IFC=c;try{localStorage.setItem('steelcam_ifc',c)}catch(e){}drawIfc();log('IFC → '+ifcName())}
+function drawIfc(){const w=$('#ifcs');if(w){w.innerHTML='';IFCS.forEach(([c,n])=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='flex:1;padding:12px 0;font-size:16px;border-radius:10px;'+(c===IFC?'background:#f2b705;color:#111;font-weight:700':'background:#ffffff22;color:#fff');b.onclick=()=>setIfc(c);w.append(b)})}const t=$('#ifn');if(t)t.textContent=ifcName()}
+drawIfc();
+$('#ifb').onclick=()=>{const i=IFCS.findIndex(x=>x[0]===IFC);setIfc(IFCS[(i+1)%IFCS.length][0]);$('#st').textContent='IFC: '+ifcName()};
+log(`시작 · 카메라 ${VER} · IFC ${ifcName()} · ${br} · ${location.protocol}`);
 /* 카카오톡 안 브라우저는 사진 저장·공유가 막혀 있어 크롬(기본 브라우저)으로 넘김 */
 const toExt=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
 if(br==='카카오톡 브라우저'){
@@ -207,7 +215,7 @@ async function makeSheet(part,k,K){
     const X=(i%cols)*cw,Y=1+Math.floor(i/cols)*ch;x.drawImage(im,X,Y,cw,ch);if(im.close)im.close();
     const lb=tiles[i]===markF?`${markF.auto?'마킹(자동)':'마킹'} · 묶음 ${k}/${K}`:`#${tiles[i].no} ${tiles[i].sec}s`;
     const fs=Math.round(cw/20);x.font=`bold ${fs}px sans-serif`;const tw=x.measureText(lb).width;x.fillStyle='#000a';x.fillRect(X+6,Y+6,tw+16,fs*1.5);x.fillStyle='#ffd166';x.fillText(lb,X+14,Y+6+fs*1.15);
-    if(i===0){const f2=Math.round(cw/30);x.font=`bold ${f2}px sans-serif`;const vt='cam '+VER,vw=x.measureText(vt).width;x.fillStyle='#000a';x.fillRect(X+cw-vw-22,Y+ch-f2*1.9,vw+16,f2*1.5);x.fillStyle='#fff';x.fillText(vt,X+cw-vw-14,Y+ch-f2*0.75)}}
+    if(i===0){const f2=Math.round(cw/30);x.font=`bold ${f2}px sans-serif`;const vt='cam '+VER+' · IFC '+ifcName(),vw=x.measureText(vt).width;x.fillStyle='#000a';x.fillRect(X+cw-vw-22,Y+ch-f2*1.9,vw+16,f2*1.5);x.fillStyle='#fff';x.fillText(vt,X+cw-vw-14,Y+ch-f2*0.75)}}
   const id=x.createImageData(4,1),p=[[83,84,76],[tiles.length,cols,0],[cw>>8,cw&255,0],[ch>>8,ch&255,0]];
   p.forEach((q,i)=>{id.data[i*4]=q[0];id.data[i*4+1]=q[1];id.data[i*4+2]=q[2];id.data[i*4+3]=255});x.putImageData(id,0,0);
   return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.88));
@@ -220,7 +228,7 @@ $('#done').onclick=async()=>{
   for(let k=1;k<=K;k++){
     log(`합치는 중 ${k}/${K}…`);
     let b;try{b=await makeSheet(frames.slice((k-1)*PER,k*PER),k,K)}catch(e){log(`묶음 ${k} 합치기 실패: `+e.message,'e');continue}
-    const f=new File([b],`부재촬영_${stamp}_${k}of${K}.jpg`,{type:'image/jpeg'});sheets.push(f);
+    const f=new File([b],`부재촬영_${ifcName()}_${stamp}_${k}of${K}.jpg`,{type:'image/jpeg'});sheets.push(f);
     const box=document.createElement('div');box.className='sb';
     const im=document.createElement('img');im.alt=`묶음 ${k}`;
     try{im.src=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})}catch(e){im.src=URL.createObjectURL(b)}
@@ -230,7 +238,7 @@ $('#done').onclick=async()=>{
   }
   const can=!!(navigator.canShare&&sheets.length&&navigator.canShare({files:sheets}));$('#sh').style.display=can?'':'none';
   log('공유 기능 '+(can?`있음 (${sheets.length}장 한 번에)`:'없음 (사진마다 길게 눌러 저장 또는 화면 캡처)'));
-  $('#outInfo').textContent=`카메라 ${VER} · ${frames.length}장 → 사진 ${sheets.length}장 · ${markF?'마킹 포함':'마킹 없음'} · ${new Date().toLocaleString('ko-KR')} · ${br}`;
+  $('#outInfo').textContent=`카메라 ${VER} · IFC ${ifcName()} · ${frames.length}장 → 사진 ${sheets.length}장 · ${markF?'마킹 포함':'마킹 없음'} · ${new Date().toLocaleString('ko-KR')} · ${br}`;
   $('#out').style.display='flex';$('#out').scrollTop=0;
 };
 function saveOne(f){try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();log(`저장 요청: ${f.name} → 내 파일 > 다운로드`)}catch(e){log('파일 저장 실패: '+e.message,'e')}}
